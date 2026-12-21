@@ -96,7 +96,7 @@ def main():
                     event = dict(utc=datetime.now(timezone.utc).isoformat(), command=command)
                     report['traffic'].append(event)
                     sock.sendall((command+'\r\n').encode('ascii'))
-                    if command.endswith('?'):
+                    if command.split(maxsplit=1)[0].endswith('?'):
                         raw = stream.readline(4097)
                         if len(raw) > 4096 or not raw.endswith(b'\n'):
                             raise ValueError(f'Invalid reply to {command}')

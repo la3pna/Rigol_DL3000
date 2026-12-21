@@ -1,3 +1,9 @@
+import json
+from pathlib import Path
+import socketserver
+import tempfile
+import threading
+from unittest.mock import patch
 import unittest
 import sweep_cc as cc
 
@@ -19,6 +25,42 @@ class SweepTest(unittest.TestCase):
         self.assertIn(key, (cc.LEVEL, cc.RANGE))
         self.writes.append(command)
         self.state[key+'?'] = value
+
+    def test_tcp_sweep(self):
+        instrument = self
+        instrument.state[':SOUR:FUNC:MODE?'] = 'WAV'
+        instrument.state[cc.lan.CODES[1]] = '1,0'
+
+        class Handler(socketserver.StreamRequestHandler):
+            def handle(self):
+                for raw in self.rfile:
+                    instrument.assertTrue(raw.endswith(b'\r\n'))
+                    cmd = raw.decode('ascii').strip()
+                    if cmd == ':SOUR:FUNC CURR':
+                        continue
+                    reply = instrument.io(cmd)
+                    if reply is not None:
+                        self.wfile.write((reply + '\n').encode('ascii'))
+
+        with socketserver.TCPServer(('127.0.0.1', 0), Handler) as server, tempfile.TemporaryDirectory() as tmp:
+            host, port = server.server_address
+            thread = threading.Thread(target=server.handle_request, daemon=True)
+            thread.start()
+            log = Path(tmp) / 'capture.json'
+            with patch.object(cc, 'Path', return_value=log), patch.object(cc.time, 'sleep'), \
+                    patch('sys.argv', ['sweep_cc.py', host, '--port', str(port)]):
+                cc.main()
+            thread.join(2)
+            result = json.loads(log.read_text())
+            self.assertTrue(result['complete'])
+            self.assertEqual(len(result['samples']), 5)
+            for sample in result['samples']:
+                values = sample['values']
+                self.assertEqual(values[cc.lan.CODES[0]], [123456, 0])
+                self.assertEqual(values[cc.lan.CODES[1]], [1, 0])
+                self.assertEqual([values[q] for q in cc.lan.RANGES], ['HIGH', 'HIGH'])
+            self.assertEqual(self.state[cc.RANGE+'?'], '60')
+            self.assertEqual(self.state[cc.LEVEL+'?'], '0')
 
     def test_sequence(self):
         for initial in ('6', '60'):
