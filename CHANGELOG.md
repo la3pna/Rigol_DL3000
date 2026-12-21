@@ -1,4 +1,8 @@
 # Analysis history
+## Revision 7 – 2026-12-21
+
+- Traced startup diagnostics and runtime temperature caches. Added optional paired temperature sampling to the LAN reader.
+
 ## Revision 6 – 2026-12-21
 
 - Linked all ten calibration groups to working arrays and added an offline verifier.

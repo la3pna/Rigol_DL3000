@@ -5,6 +5,7 @@ import math
 from datetime import datetime, timezone
 from pathlib import Path
 import socket
+import time
 import sys
 
 from dl3000_read import calibration
@@ -13,6 +14,7 @@ ID = '*IDN?'
 PAIR = ':CAL:BIAS:CCOF?'
 SINGLE = ':CAL:OFFS?'
 DIAG = ':CAL:DATA:GET?'
+TEMP = ':DEB:TEMP?'
 FLAGS = tuple(f':CAL:VAL? {mode},{unit}' for mode in ('CC','CV') for unit in ('DAC','ADC'))
 POINTS = tuple(f':CAL:{unit}? {mode},{axis},{i}'
                for unit, modes in [('ADC', ('CC','CV')), ('DAC', ('CC','CV','CR'))]
@@ -31,7 +33,7 @@ def parse(query, reply):
             raise ValueError('Expected a binary session flag')
         return int(reply)
     fields = reply.split(',')
-    count = {PAIR: 2, DIAG: 12}.get(query, 1)
+    count = {PAIR: 2, DIAG: 12, TEMP: 2}.get(query, 1)
     if len(fields) != count:
         raise ValueError('Unexpected field count')
     if query in (PAIR, SINGLE):
@@ -45,7 +47,7 @@ def parse(query, reply):
     return result if count > 1 else result[0]
 
 
-def capture(host, port, timeout, output, points=False, diagnostics=False, local=None, flags=False):
+def capture(host, port, timeout, output, points=False, diagnostics=False, local=None, flags=False, thermal=0, interval=2.0):
     expect = list(calibration(local.read_bytes())['tail_u16']) if local else None
     commands = [ID, PAIR, SINGLE]
     if points:
@@ -54,13 +56,20 @@ def capture(host, port, timeout, output, points=False, diagnostics=False, local=
         commands.append(DIAG)
     if flags:
         commands.extend(FLAGS)
+    if thermal:
+        commands.extend([DIAG, TEMP] * thermal)
     report = dict(utc=datetime.now(timezone.utc).isoformat(), host=host, port=port,
                   full_backup=False, complete=False, replies={}, values={})
+    if thermal:
+        report['temperature_samples'] = []
     values = report['values']
     with output.open('x', encoding='utf8') as f:
         try:
             with socket.create_connection((host, port), timeout) as sock, sock.makefile('rb') as stream:
-                for query in commands:
+                for index, query in enumerate(commands):
+                    sampling = index >= len(commands) - 2*thermal
+                    if sampling and query == DIAG and report['temperature_samples']:
+                        time.sleep(interval)
                     report['pending'] = query
                     sock.sendall((query+'\r\n').encode('ascii'))
                     raw = stream.readline(4097)
@@ -69,6 +78,12 @@ def capture(host, port, timeout, output, points=False, diagnostics=False, local=
                     reply = raw.decode('ascii').strip()
                     report['replies'][query] = reply
                     values[query] = parse(query, reply)
+                    if sampling and query == TEMP:
+                        sample = dict(utc=datetime.now(timezone.utc).isoformat(),
+                                      diagnostic_C=values[DIAG][6:8], runtime_C=values[TEMP])
+                        report['temperature_samples'].append(sample)
+                        print(sample['utc'], 'Diagnostic C', sample['diagnostic_C'],
+                              'Runtime C', sample['runtime_C'])
                     if query == PAIR and expect is not None:
                         report['local_tail_matches'] = values[PAIR] == expect
                     if query == SINGLE and values[SINGLE] != values[PAIR][0]:
@@ -94,11 +109,16 @@ def main():
     p.add_argument('--flags', action='store_true', help='Read four calibration session flags last')
     p.add_argument('--compare', type=Path, help='Compare two words with a local CRC-checked CalData file')
     p.add_argument('-o','--output', type=Path, default=Path(datetime.now(timezone.utc).strftime('dl3000_%Y%m%dT%H%M%S%fZ.json')))
+    p.add_argument('--thermal', type=int, default=0, metavar='N',
+                   help='Read N pairs of diagnostic and runtime temperatures (1..600)')
+    p.add_argument('--interval', type=float, default=2, help='Seconds between pairs (default 2)')
     a = p.parse_args()
+    if not 0 <= a.thermal <= 600 or not 0.1 <= a.interval <= 300:
+        p.error('Invalid sample count or interval')
     if not 1 <= a.port <= 65535 or not 0 < a.timeout <= 300:
         p.error('Invalid port or timeout')
     try:
-        r = capture(a.host,a.port,a.timeout,a.output,a.points,a.diagnostics,a.compare,a.flags)
+        r = capture(a.host,a.port,a.timeout,a.output,a.points,a.diagnostics,a.compare,a.flags,a.thermal,a.interval)
     except (ValueError,OSError) as e:
         sys.exit(f'Capture failed: {e}. Output path: {a.output}')
     print('Partial calibration snapshot:', a.output)

@@ -22,6 +22,8 @@ class Handler(socketserver.StreamRequestHandler):
                 reply = ','.join(['1']*12)
             else:
                 reply = '0.125'
+            if line.strip() == b':DEB:TEMP?':
+                reply = '22.25,23.50'
             if line.startswith(b':CAL:VAL? '):
                 reply = '1'
             self.wfile.write(reply.encode()+b'\n')
@@ -57,6 +59,14 @@ class Test(unittest.TestCase):
                                                b':CAL:VAL? CV,DAC\r\n', b':CAL:VAL? CV,ADC\r\n'])
         self.assertEqual([r['values'][q] for q in lan.FLAGS], [1]*4)
         self.assertRaises(ValueError,lan.parse,lan.FLAGS[0],'2')
+
+    def test_temperature(self):
+        r = lan.capture(*self.s.server_address,2,self.path,thermal=2,interval=0.1)
+        self.assertEqual(self.s.commands[3:], [b':CAL:DATA:GET?\r\n',b':DEB:TEMP?\r\n']*2)
+        self.assertEqual(len(r['temperature_samples']),2)
+        self.assertEqual(r['temperature_samples'][0]['runtime_C'],[22.25,23.5])
+        self.assertEqual(r['temperature_samples'][1]['diagnostic_C'],[1,1])
+        self.assertRaises(ValueError,lan.parse,lan.TEMP,'20.5')
 
     def test_identity(self):
         self.s.identity = 'OTHER,MODEL,TEST,1'

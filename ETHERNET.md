@@ -51,7 +51,7 @@ CAL:DATA:GET? formats twelve %f values at 0x40546CB0 using format 0x407A04D8. Th
 
 ## Validation scope
 
-Five local tests cover successful extended capture, refusal to overwrite, wrong instrument identity, inconsistent offsets, malformed fields and nonfinite values. The simulator validates client behavior. Actual query availability, field freshness, transport framing and persistence still require instrument confirmation.
+Six local tests cover successful extended capture, refusal to overwrite, wrong instrument identity, inconsistent offsets, malformed fields and nonfinite values. The simulator validates client behavior. Actual query availability, field freshness, transport framing and persistence still require instrument confirmation.
 
 ## Hardware confirmation and offset selection
 
@@ -93,3 +93,23 @@ Wrapper 0x40533BF8 passes two arguments to 0x40546918. Mode and converter string
 The 24 replies shared by two captures taken about 13 minutes apart matched exactly after line-ending and whitespace removal. This includes the full diagnostic string, down to six decimal places on both temperatures. Treat CAL:DATA:GET? as a cached snapshot with unknown sample age. Repeating it does not establish thermal stability. Firmware handler 0x40546B78 reads the cache without requesting a conversion.
 
 The four zero session flags can coexist with a non-default offset word. The test provides no basis for inferring loss of calibration or for initiating recalibration. No device identifiers or raw captures are included.
+
+## Comparing startup and runtime temperatures
+
+From the repository root, substitute your instrument address and run
+
+```sh
+python tools/read_cal_lan.py 192.168.1.50 --thermal 30 --interval 2
+```
+
+After the three standard queries, each sample reads CAL:DATA:GET? and DEB:TEMP? in that order. Each JSON temperature_samples entry retains diagnostic_C and runtime_C in Temp1, Temp2 order, with host UTC at completion of the pair. The interval is a delay between pairs. The replies and values dictionaries keep only the last response per command. Sampling stops on a missing or malformed response. Completed pairs remain in the file. No load change, self-test or debug enable command is sent. The new temperature query has been tested with a loopback simulator only.
+
+### Why these readings can differ
+
+| Source | ARM path in v1.05 | What the query reads |
+|---|---|---|
+| Startup diagnostics | FuncProcTask calls 0x405C9408 at 0x40772D70 before its main loop. After a successful check at 0x405C945C, it requests opcode 0A at 0x405C9464 and calls 0x40587B2C on success. | CAL:DATA:GET? reads diagnostic floats at 0x40A388E0. Zero-based fields 6 and 7 are the temperatures. |
+| Runtime measurements | 0x405C9480 requests opcode 09 and writes two converted floats at 0x405C950C and 0x405C958C. | DEB:TEMP? (ID 287) calls 0x40547EAC. Loads at 0x40547EBC and 0x40547EC4 read 0x40A34B7C + 0x24 and + 0x28. Format at 0x408189F8 is %f,%f. |
+| Self-test flags | The v1.05 *TST? handler at 0x4053A574 reads seven bytes at 0x40A38914 plus offsets 0, 1, 2, 4, 5, 6, 7 and calls the formatter at 0x4053A658. | The handler reports stored flags. It contains no call to acquire a new diagnostic frame. |
+
+A scan of aligned ARM direct calls in 0x4052B000 through 0x407A0FFC found one caller of 0x405C9408 and six of 0x405C9480 (0x405CA620, 0x405CABEC, 0x405CB188, 0x405CB31C, 0x405CB4CC and 0x405CB538). Indirect calls and Thumb code can escape this scan. Neither query forces conversion. If runtime temperatures change while diagnostic temperatures remain constant, the two caches have different update histories. Constant readings alone cannot establish whether either cache was refreshed. The sensor locations and sample ages are unknown.
