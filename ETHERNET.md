@@ -15,7 +15,7 @@ python tools/test_cal_lan.py
 
 Raw TCP defaults to port 5555 from the embedded LXI XML. Use --port or --timeout (seconds) as needed. Commands end with CR LF. Replies must end with LF or CR LF. No VISA dependency. Only explicitly listed queries are issued. The tool never starts calibration, saves settings, clears status, runs self-test or changes input state.
 
-The first query is *IDN?. A Rigol DL3021, DL3021A, DL3031 or DL3031A identity is required. The firmware version is recorded but not enforced. The analysis applies to v1.05 only. Internal queries may be unavailable in normal operation or on other firmware. A user capture confirms the basic queries on a DL3031A running 00.01.05.00.01 over TCP port 5555. The optional queries still need hardware validation. Use an idle instrument. If a query times out, check the pending field, LAN configuration and raw socket availability. The reader stops on error to avoid associating a delayed reply with a later query.
+The first query is *IDN?. A Rigol DL3021, DL3021A, DL3031 or DL3031A identity is required. The firmware version is recorded but not enforced. The analysis applies to v1.05 only. Internal queries may be unavailable in normal operation or on other firmware. A user capture confirms the basic queries on a DL3031A running 00.01.05.00.01 over TCP port 5555. An extended capture on the same model and firmware also returned all 24 requested replies. Use an idle instrument. If a query times out, check the pending field, LAN configuration and raw socket availability. The reader stops on error to avoid associating a delayed reply with a later query.
 
 Output is a new JSON file with timestamp, host, replies, parsed values and completion status. Existing files are never overwritten. A failed session can leave partial JSON. The complete flag refers to requested queries only. The identity can contain the serial number, so keep snapshots private. With --compare, the existing offline decoder checks local record length, CRC and floating-point validity, then compares only the two words. Exit code 2 indicates disagreement after a completed comparison. A match does not verify the remaining bytes or device identity.
 
@@ -60,3 +60,11 @@ One DL3031A capture contained exactly three successful queries. The first intege
 Both words initialize to 0x8082 at 0x4058673C–0x40586758. The ARM routine at 0x40575D34 compares the byte at CC configuration base 0x40A35224 + 0x14 with the first byte at 0x40A3894C. Equality selects the second offset (record +0xD00) at 0x40575D50. Otherwise it selects the first (+0xCFE) at 0x40575D60. Both paths call 0x4056CBC8, which passes the selected word and selector zero to 0x4056CAA4. The latter serializes opcode 02, selector, high byte, low byte and CRC. This describes internal ARM behavior only. The LAN reader never transmits internal frames.
 
 This supports two selectable CC offsets. Physical range assignment and the conversion from code counts to amperes remain unresolved. CAL:OFFS? always reads the first word regardless of the branch above.
+
+## Extended capture on DL3031A v1.05
+
+All 20 ADC/DAC working-point queries returned 0.000000 in one completed session. Both offset readings agreed with the earlier basic session. The zero values refer to the separate working area and cannot establish the contents of the active calibration tables.
+
+The first and eleventh diagnostic values matched exactly, as predicted by the duplicate load of cache index 10. All ten fields with conditional checks were inside the approximate windows in [CALIBRATION.md](CALIBRATION.md). The two remaining positions have no conditional checks here. This snapshot cannot establish the age of the cached samples, the actual OppRef value or absolute calibration accuracy.
+
+The client sets pending immediately before each query. A timeout with zero replies and no pending key indicates failure before the first query. Check the destination host and port before troubleshooting SCPI syntax. An existing output file is a separate local error.
