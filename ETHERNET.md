@@ -253,4 +253,18 @@ python tools/sweep_cc.py 192.168.1.50 --refine capture.json
 
 The planner uses only 60 A observations and compares the full instrument identity before changing settings. It bisects candidate transition gaps on a 1 mA grid, then fills wide gaps to look for curvature. It adds up to 32 new levels plus zero at both ends and a 60 A repeat. The new JSON keeps earlier samples in prior_samples separately from the current batch. Use the newest completed file for the next iteration. Conflicting codes at a repeated level block further deterministic refinement.
 
-For the original 43 distinct levels, dynamic programming found 74 minimum five-piece partitions. The four cuts span candidate gaps within 0.001–0.5 A, 10–20 A, 30–40 A and 45–55 A respectively. These bounds assume exactly five independent affine pieces and exact truncation. They do not locate the firmware thresholds. The first batch contains 31 new levels plus three checks. The planner adapts between batches. The refinement run has been simulated only.
+For the original 43 distinct levels, dynamic programming found 74 minimum five-piece partitions. The four cuts span candidate gaps within 0.001–0.5 A, 10–20 A, 30–40 A and 45–55 A respectively. These bounds assume exactly five independent affine pieces and exact truncation. They do not locate the firmware thresholds. The first batch contains 31 new levels plus three checks. The planner adapts between batches. The first refinement completed on a DL3031A. All input and transient checks returned zero. The DAC code at 0 A was 1 at both ends and the 60 A repeat gave 62141. The final readback was 6 A range, 0 A level.
+
+### First refinement results
+
+The 34 new samples brought the combined total to 110 observations, including 74 distinct levels on the 60 A range. The original five-piece model no longer reproduces all the codes. Two independent interval calculations gave six minimum pieces and 254 ways to partition the ordered levels. The greater partition count reflects a different model size.
+
+| Cut | Envelope of candidate gaps (A) |
+|---|---|
+| 1 | 0.003–0.375 |
+| 2 | 1.5–5.945 |
+| 3 | 15–22.5 |
+| 4 | 30–37.5 |
+| 5 | 47.5–52.5 |
+
+Dropping any single distinct level still requires six pieces. As a sensitivity check, widening each truncation bin from [y, y+1) to [y−0.05, y+1.05) allows five pieces. This is a hypothetical model tolerance, not a measured uncertainty. Do not infer six active firmware entries from this count. Using the new completed JSON with `--refine` plans 32 additional levels and three repeats.
