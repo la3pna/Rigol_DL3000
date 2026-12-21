@@ -304,3 +304,16 @@ Only removing 175 mA reduces the minimum piece count. This does not identify a f
 The 35-point batch completed with input and transient checks at zero. The previous model predicted 23 of 31 new codes exactly and missed the other eight by one count each. The new fit replays 196 distinct 60 A levels including binary32 checks. All 1,732,804 minimum nine-piece partitions place the first two cuts in the 56–62 and 177–180 mA gaps. These are conditional model results. The 155–195 mA samples alone admit one affine piece. In particular, 173 through 177 mA produced consecutive codes 179 through 183.
 
 The planner now fills narrow gaps shared by every minimum partition before adding general midpoints. The next batch includes 57–61, 178 and 179 mA and repeats 29.375, 31.875 and 34.375 A. Removing any one of those three high-current levels reduces the minimum to eight pieces. The run still programs up to 60 A with the source disconnected and input OFF.
+
+### Sixth refinement and low-current transitions
+
+All 35 points completed with input and transient checks at zero. The earlier candidate matched 22 of 29 unseen levels exactly. Seven missed by one count. The updated candidate reproduced all 225 distinct 60 A levels including binary32 replay. No single level removal reduced the minimum below nine pieces. Of the 360720 minimum partitions, all split between 57 and 58 mA and between 177 and 178 mA.
+
+| Setpoint (mA) | Cached current DAC code |
+|---|---|
+| 56, 57, 58, 59, 60, 61, 62 | 58, 59, 61, 62, 63, 64, 65 |
+| 175, 176, 177, 178, 179, 180 | 181, 182, 183, 185, 186, 187 |
+
+These intervals exhaust the 1 mA sampling grid locally. A two-count step can also result from quantization. The split locations depend on restricting the model to nine independent affine pieces. They do not identify physical gain changes or exact stored thresholds.
+
+A targeted scan of the decompressed v1.05 image found no literal 0.06 in little-endian binary32 or binary64 and no 0.001 followed by 0.003 within 128 bytes in either format. Nearby uint16 values 60 and 180 did not form an ascending 25-entry table starting at 60. Other encodings and externally supplied calibration points remain possible. The [calibration path](CALIBRATION.md) initializes thresholds to zero and the direct store path writes Y as a threshold. A fixed 0.1% and 0.3% full-scale table remains unsubstantiated.
