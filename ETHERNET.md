@@ -222,4 +222,22 @@ python tools/sweep_cc.py 192.168.1.50 --detailed
 
 The optional 76-point sequence takes about four minutes at the default three-second delay. Without the flag the original five points are used. Both ranges include a common grid from zero through 6 A. The 14/15 and 28/29 mA pairs straddle predicted half-count and whole-count transitions in the fractional part of the 1035 counts/A model. The high range adds points above 6 A through 60 A. Selected descending points check repeatability. Each level and range must read back as requested. A mismatch stops the run and preserves the traffic log.
 
-Each sample includes `dac_delta_counts`, the cached current DAC code minus 1035 times the setpoint in amperes. The per-range summary reports the signed deviation with greatest magnitude, including zero. This is a comparison with a two-point reference from one instrument. It cannot measure analog accuracy. The detailed sequence has been tested in simulation only.
+Each sample includes `dac_delta_counts`, the cached current DAC code minus 1035 times the setpoint in amperes. The per-range summary reports the signed deviation with greatest magnitude, including zero. This is a comparison with a two-point reference from one instrument. It cannot measure analog accuracy. A DL3031A completed all 76 points and returned to 6 A range at 0 A.
+
+### Detailed sweep analysis
+
+Run `python tools/analyze_cc.py capture.json` offline. The 76 samples covered 43 distinct setpoints. All 26 shared levels matched across ranges and all repeated DAC codes matched. At 6 A the code was 6209, at 6.001 A it was 6211. At 60 A it was 62141, or 41 counts above the 1035 counts/A reference. The largest absolute residual was 41.035 counts at 59.999 A. This is digital curvature, not a measured current error.
+
+The normal CC path at 0x4055FE9C selects among 25 I_set entries when calibration control +0xCEC is zero. It computes u = (I − b[i]) / a[i]. The bypass uses u = I. The call at 0x4055FF24 converts u before storing the low 16 bits at 0x4055FF70. For positive in-range inputs, 0x4056E490 implements truncation of 65535 × (u / 63.37877). The double literal at 0x4056E770 supplies the divisor, 0x4056E4BC loads the high word of 65535.0 and 0x405ADB18 converts to integer. The nominal scale is 1034.02133 counts per unit of u. Direct bypass would give 62041 at 60 A, inconsistent with the observed 62141.
+
+For exact decimal setpoints and independent affine segments followed by truncation, the minimum is five pieces. One feasible partition follows. These endpoints are sampled levels, not recovered calibration thresholds.
+
+| Observed span (A) | Approximate open slope interval (counts/A) |
+|---|---|
+| 0–0.25 | 1031.8182–1033.3333 |
+| 0.5–15 | 1034.8889–1034.9091 |
+| 20–35 | 1035.4000–1035.5000 |
+| 40–50 | 1036.0000–1036.2000 |
+| 55–60 | 1036.6073–1037.0000 |
+
+For code y at level x require y ≤ m x + c < y + 1. Eliminating c gives (Δy − 1)/Δx < m < (Δy + 1)/Δx for each ordered pair with increasing x. The tool intersects these intervals using rational arithmetic. Taking the longest feasible prefix minimizes the number of pieces because removing leading points from any later piece preserves feasibility. The model ignores intermediate floating-point rounding and allows jumps. It cannot determine how many firmware entries are active or uniquely recover their coefficients.
