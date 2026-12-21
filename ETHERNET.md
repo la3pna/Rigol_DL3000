@@ -102,7 +102,7 @@ From the repository root, substitute your instrument address and run
 python tools/read_cal_lan.py 192.168.1.50 --thermal 30 --interval 2
 ```
 
-After the three standard queries, each sample reads CAL:DATA:GET? and DEB:TEMP? in that order. Each JSON temperature_samples entry retains diagnostic_C and runtime_C in Temp1, Temp2 order, with host UTC at completion of the pair. The interval is a delay between pairs. The replies and values dictionaries keep only the last response per command. Sampling stops on a missing or malformed response. Completed pairs remain in the file. No load change, self-test or debug enable command is sent. The new temperature query has been tested with a loopback simulator only.
+After the three standard queries, each sample reads CAL:DATA:GET? and DEB:TEMP? in that order. Each JSON temperature_samples entry retains diagnostic_C and runtime_C in Temp1, Temp2 order, with host UTC at completion of the pair. The interval is a delay between pairs. The replies and values dictionaries keep only the last response per command. Sampling stops on a missing or malformed response. Completed pairs remain in the file. No load change, self-test or debug enable command is sent. A DL3031A running 00.01.05.00.01 completed a 30-pair hardware capture.
 
 ### Why these readings can differ
 
@@ -113,3 +113,9 @@ After the three standard queries, each sample reads CAL:DATA:GET? and DEB:TEMP? 
 | Self-test flags | The v1.05 *TST? handler at 0x4053A574 reads seven bytes at 0x40A38914 plus offsets 0, 1, 2, 4, 5, 6, 7 and calls the formatter at 0x4053A658. | The handler reports stored flags. It contains no call to acquire a new diagnostic frame. |
 
 A scan of aligned ARM direct calls in 0x4052B000 through 0x407A0FFC found one caller of 0x405C9408 and six of 0x405C9480 (0x405CA620, 0x405CABEC, 0x405CB188, 0x405CB31C, 0x405CB4CC and 0x405CB538). Indirect calls and Thumb code can escape this scan. Neither query forces conversion. If runtime temperatures change while diagnostic temperatures remain constant, the two caches have different update histories. Constant readings alone cannot establish whether either cache was refreshed. The sensor locations and sample ages are unknown.
+
+### Paired hardware observations
+
+Over 58.596 seconds, all 30 diagnostic temperature pairs were identical while both runtime channels changed. Runtime channel 1 occupied five distinct levels and channel 2 occupied seven. Both ended four code steps above their respective starting values. The capture establishes different update histories. It cannot determine the internal refresh period, sensor location or absolute accuracy.
+
+For each runtime reading T, reconstruct the nearest candidate code with round((T + 50) * 65535 / 500). Converting each candidate back with float32(code * 500 / 65535 - 50) and formatting to six decimals reproduced all 60 reported values. The implied code spacing is about 0.0076295 °C. This checks consistency with the firmware scaling model. Physical ADC resolution and sensor accuracy require independent evidence.
