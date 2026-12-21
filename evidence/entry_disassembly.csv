@@ -1,0 +1,705 @@
+entry,ram,gel_off,bytes,mnemonic,operands
+Reset,0x40795454,0x007954C8,101f11ee,mrc,"p15, #0, r1, c1, c0, #0"
+Reset,0x40795458,0x007954CC,94009fe5,ldr,"r0, [pc, #0x94]"
+Reset,0x4079545C,0x007954D0,001001e0,and,"r1, r1, r0"
+Reset,0x40795460,0x007954D4,401d81e3,orr,"r1, r1, #64, #26"
+Reset,0x40795464,0x007954D8,101f01ee,mcr,"p15, #0, r1, c1, c0, #0"
+Reset,0x40795468,0x007954DC,00000fe1,mrs,"r0, apsr"
+Reset,0x4079546C,0x007954E0,1f00c0e3,bic,"r0, r0, #0x1f"
+Reset,0x40795470,0x007954E4,130080e3,orr,"r0, r0, #0x13"
+Reset,0x40795474,0x007954E8,00f021e1,msr,"cpsr_c, r0"
+Reset,0x40795478,0x007954EC,fddca0e3,mov,"sp, #0xfd00"
+Reset,0x4079547C,0x007954F0,00000fe1,mrs,"r0, apsr"
+Reset,0x40795480,0x007954F4,1f00c0e3,bic,"r0, r0, #0x1f"
+Reset,0x40795484,0x007954F8,130080e3,orr,"r0, r0, #0x13"
+Reset,0x40795488,0x007954FC,00f021e1,msr,"cpsr_c, r0"
+Reset,0x4079548C,0x00795500,64d09fe5,ldr,"sp, [pc, #0x64]"
+Reset,0x40795490,0x00795504,1f00c0e3,bic,"r0, r0, #0x1f"
+Reset,0x40795494,0x00795508,170080e3,orr,"r0, r0, #0x17"
+Reset,0x40795498,0x0079550C,00f021e1,msr,"cpsr_c, r0"
+Reset,0x4079549C,0x00795510,58d09fe5,ldr,"sp, [pc, #0x58]"
+Reset,0x407954A0,0x00795514,1f00c0e3,bic,"r0, r0, #0x1f"
+Reset,0x407954A4,0x00795518,1b0080e3,orr,"r0, r0, #0x1b"
+Reset,0x407954A8,0x0079551C,00f021e1,msr,"cpsr_c, r0"
+Reset,0x407954AC,0x00795520,4cd09fe5,ldr,"sp, [pc, #0x4c]"
+Reset,0x407954B0,0x00795524,1f00c0e3,bic,"r0, r0, #0x1f"
+Reset,0x407954B4,0x00795528,110080e3,orr,"r0, r0, #0x11"
+Reset,0x407954B8,0x0079552C,00f021e1,msr,"cpsr_c, r0"
+Reset,0x407954BC,0x00795530,40d09fe5,ldr,"sp, [pc, #0x40]"
+Reset,0x407954C0,0x00795534,1f00c0e3,bic,"r0, r0, #0x1f"
+Reset,0x407954C4,0x00795538,120080e3,orr,"r0, r0, #0x12"
+Reset,0x407954C8,0x0079553C,00f021e1,msr,"cpsr_c, r0"
+Reset,0x407954CC,0x00795540,34d09fe5,ldr,"sp, [pc, #0x34]"
+Reset,0x407954D0,0x00795544,1f00c0e3,bic,"r0, r0, #0x1f"
+Reset,0x407954D4,0x00795548,1f0080e3,orr,"r0, r0, #0x1f"
+Reset,0x407954D8,0x0079554C,00f021e1,msr,"cpsr_c, r0"
+Reset,0x407954DC,0x00795550,28d09fe5,ldr,"sp, [pc, #0x28]"
+Reset,0x407954E0,0x00795554,1f00c0e3,bic,"r0, r0, #0x1f"
+Reset,0x407954E4,0x00795558,130080e3,orr,"r0, r0, #0x13"
+Reset,0x407954E8,0x0079555C,00f021e1,msr,"cpsr_c, r0"
+Reset,0x407954EC,0x00795560,1c009fe5,ldr,"r0, [pc, #0x1c]"
+Reset,0x407954F0,0x00795564,10ff2fe1,bx,r0
+Reset,0x407954F4,0x00795568,facfffff,.byte,"0xfa, 0xcf, 0xff, 0xff"
+Reset,0x407954F8,0x0079556C,0001a040,adcmi,"r0, r0, r0, lsl #2"
+Reset,0x407954FC,0x00795570,0015a040,adcmi,"r1, r0, r0, lsl #10"
+Reset,0x40795500,0x00795574,0011a040,adcmi,"r1, r0, r0, lsl #2"
+Reset,0x40795504,0x00795578,000da040,adcmi,"r0, r0, r0, lsl #26"
+Reset,0x40795508,0x0079557C,0009a040,adcmi,"r0, r0, r0, lsl #18"
+Reset,0x4079550C,0x00795580,0019a040,adcmi,"r1, r0, r0, lsl #18"
+Reset,0x40795510,0x00795584,80ee7940,rsbsmi,"lr, sb, r0, lsl #29"
+Reset,0x40795514,0x00795588,30402de9,push,"{r4, r5, lr}"
+Reset,0x40795518,0x0079558C,0cd04de2,sub,"sp, sp, #0xc"
+Reset,0x4079551C,0x00795590,18c09de5,ldr,"ip, [sp, #0x18]"
+Reset,0x40795520,0x00795594,1ce09de5,ldr,"lr, [sp, #0x1c]"
+Reset,0x40795524,0x00795598,9c409fe5,ldr,"r4, [pc, #0x9c]"
+Reset,0x40795528,0x0079559C,fe50a0e3,mov,"r5, #0xfe"
+Reset,0x4079552C,0x007955A0,0e50c4e5,strb,"r5, [r4, #0xe]"
+Reset,0x40795530,0x007955A4,90409fe5,ldr,"r4, [pc, #0x90]"
+Reset,0x40795534,0x007955A8,0350a0e3,mov,"r5, #3"
+Reset,0x40795538,0x007955AC,0f50c4e5,strb,"r5, [r4, #0xf]"
+Reset,0x4079553C,0x007955B0,84409fe5,ldr,"r4, [pc, #0x84]"
+Reset,0x40795540,0x007955B4,0150a0e3,mov,"r5, #1"
+Reset,0x40795544,0x007955B8,1050c4e5,strb,"r5, [r4, #0x10]"
+Reset,0x40795548,0x007955BC,78409fe5,ldr,"r4, [pc, #0x78]"
+Reset,0x4079554C,0x007955C0,0b50a0e3,mov,"r5, #0xb"
+Reset,0x40795550,0x007955C4,1850c4e5,strb,"r5, [r4, #0x18]"
+boot_continue,0x4079EE80,0x0079EEF4,0100a0e3,mov,"r0, #1"
+boot_continue,0x4079EE84,0x0079EEF8,080000eb,bl,#0x4079eeac
+boot_continue,0x4079EE88,0x0079EEFC,000050e3,cmp,"r0, #0"
+boot_continue,0x4079EE8C,0x0079EF00,0000000a,beq,#0x4079ee94
+boot_continue,0x4079EE90,0x0079EF04,070000fa,blx,#0x4079eeb4
+boot_continue,0x4079EE94,0x0079EF08,0000a0e3,mov,"r0, #0"
+boot_continue,0x4079EE98,0x0079EF0C,0000a0e1,mov,"r0, r0"
+boot_continue,0x4079EE9C,0x0079EF10,d5f3ffeb,bl,#0x4079bdf8
+boot_continue,0x4079EEA0,0x0079EF14,8d61f9eb,bl,#0x405f74dc
+boot_continue,0x4079EEA4,0x0079EF18,d088f8eb,bl,#0x405c11ec
+boot_continue,0x4079EEA8,0x0079EF1C,fdffffea,b,#0x4079eea4
+boot_continue,0x4079EEAC,0x0079EF20,0100a0e3,mov,"r0, #1"
+boot_continue,0x4079EEB0,0x0079EF24,1eff2fe1,bx,lr
+boot_continue,0x4079EEB4,0x0079EF28,10b50749,stmdbmi,"r7, {r4, r8, sl, ip, sp, pc}"
+boot_continue,0x4079EEB8,0x0079EF2C,79441831,tstlo,"r8, sb, ror r4"
+boot_continue,0x4079EEBC,0x0079EF30,064c7c44,ldrbtmi,"r4, [ip], #-0xc06"
+boot_continue,0x4079EEC0,0x0079EF34,163404e0,and,"r3, r4, r6, lsl r4"
+boot_continue,0x4079EEC4,0x0079EF38,0a68081d,stcne,"p8, c6, [r8, #-0x28]"
+boot_continue,0x4079EEC8,0x0079EF3C,89188847,strmi,"r1, [r8, sb, lsl #17]"
+boot_continue,0x4079EECC,0x0079EF40,0100a142,adcmi,"r0, r1, #1"
+boot_continue,0x4079EED0,0x0079EF44,f8d110bd,ldclt,"p1, c13, [r0, #-0x3e0]"
+boot_continue,0x4079EED4,0x0079EF48,3c1d0000,andeq,"r1, r0, ip, lsr sp"
+boot_continue,0x4079EED8,0x0079EF4C,901d0000,muleq,"r0, r0, sp"
+boot_continue,0x4079EEDC,0x0079EF50,2573482d,stclhs,"p3, c7, [r8, #-0x94]"
+boot_continue,0x4079EEE0,0x0079EF54,52616e67,.byte,"0x52, 0x61, 0x6e, 0x67"
+boot_continue,0x4079EEE4,0x0079EF58,653a252e,vnmulhs.f32,"s6, s10, s11"
+boot_continue,0x4079EEE8,0x0079EF5C,3366412f,svchs,#0x416633
+boot_continue,0x4079EEEC,0x0079EF60,75732c25,strhs,"r7, [ip, #-0x375]!"
+boot_continue,0x4079EEF0,0x0079EF64,734c2d52,eorpl,"r4, sp, #0x7300"
+boot_continue,0x4079EEF4,0x0079EF68,616e6765,strbvs,"r6, [r7, #-0xe61]!"
+boot_continue,0x4079EEF8,0x0079EF6C,3a252e33,.byte,"0x3a, 0x25, 0x2e, 0x33"
+boot_continue,0x4079EEFC,0x0079EF70,66412f75,strvc,"r4, [pc, #-0x166]!"
+boot_continue,0x4079EF00,0x0079EF74,73000000,andeq,"r0, r0, r3, ror r0"
+boot_continue,0x4079EF04,0x0079EF78,ab000900,andeq,"r0, sb, fp, lsr #1"
+boot_continue,0x4079EF08,0x0079EF7C,d8002500,.byte,"0xd8, 0x00, 0x25, 0x00"
+boot_continue,0x4079EF0C,0x0079EF80,dd000900,ldrdeq,"r0, r1, [sb], -sp"
+boot_continue,0x4079EF10,0x0079EF84,0a012500,eoreq,"r0, r5, sl, lsl #2"
+boot_continue,0x4079EF14,0x0079EF88,0f010900,andeq,"r0, sb, pc, lsl #2"
+boot_continue,0x4079EF18,0x0079EF8C,3c012500,eoreq,"r0, r5, ip, lsr r1"
+boot_continue,0x4079EF1C,0x0079EF90,41010900,andeq,"r0, sb, r1, asr #2"
+boot_continue,0x4079EF20,0x0079EF94,6e012500,eoreq,"r0, r5, lr, ror #2"
+boot_continue,0x4079EF24,0x0079EF98,73010900,andeq,"r0, sb, r3, ror r1"
+boot_continue,0x4079EF28,0x0079EF9C,a0012500,eoreq,"r0, r5, r0, lsr #3"
+boot_continue,0x4079EF2C,0x0079EFA0,28009400,addseq,"r0, r4, r8, lsr #32"
+boot_continue,0x4079EF30,0x0079EFA4,63009d00,addseq,"r0, sp, r3, rrx"
+boot_continue,0x4079EF34,0x0079EFA8,63009400,addseq,"r0, r4, r3, rrx"
+boot_continue,0x4079EF38,0x0079EFAC,9e009d00,umullseq,"r0, sp, lr, r0"
+boot_continue,0x4079EF3C,0x0079EFB0,9e009400,umullseq,"r0, r4, lr, r0"
+boot_continue,0x4079EF40,0x0079EFB4,d9009d00,ldrsbeq,"r0, [sp], sb"
+boot_continue,0x4079EF44,0x0079EFB8,d9009400,ldrsbeq,"r0, [r4], sb"
+boot_continue,0x4079EF48,0x0079EFBC,14019d00,addseq,"r0, sp, r4, lsl r1"
+boot_continue,0x4079EF4C,0x0079EFC0,14019400,addseq,"r0, r4, r4, lsl r1"
+boot_continue,0x4079EF50,0x0079EFC4,4f019d00,addseq,"r0, sp, pc, asr #2"
+boot_continue,0x4079EF54,0x0079EFC8,3c004e00,subeq,"r0, lr, ip, lsr r0"
+boot_continue,0x4079EF58,0x0079EFCC,8c006600,rsbeq,"r0, r6, ip, lsl #1"
+boot_continue,0x4079EF5C,0x0079EFD0,3c006a00,rsbeq,"r0, sl, ip, lsr r0"
+boot_continue,0x4079EF60,0x0079EFD4,8c008200,addeq,"r0, r2, ip, lsl #1"
+boot_continue,0x4079EF64,0x0079EFD8,3c008700,addeq,"r0, r7, ip, lsr r0"
+boot_continue,0x4079EF68,0x0079EFDC,8c009f00,addseq,"r0, pc, ip, lsl #1"
+boot_continue,0x4079EF6C,0x0079EFE0,3c00a500,adceq,"r0, r5, ip, lsr r0"
+boot_continue,0x4079EF70,0x0079EFE4,8c00bd00,adcseq,"r0, sp, ip, lsl #1"
+boot_continue,0x4079EF74,0x0079EFE8,3c00c300,sbceq,"r0, r3, ip, lsr r0"
+boot_continue,0x4079EF78,0x0079EFEC,8c00db00,sbcseq,"r0, fp, ip, lsl #1"
+boot_continue,0x4079EF7C,0x0079EFF0,00000000,andeq,"r0, r0, r0"
+SystemInitTask,0x4077122C,0x007712A0,00502de9,push,"{ip, lr}"
+SystemInitTask,0x40771230,0x007712A4,0000a0e3,mov,"r0, #0"
+SystemInitTask,0x40771234,0x007712A8,0000cde5,strb,"r0, [sp]"
+SystemInitTask,0x40771238,0x007712AC,2486f7eb,bl,#0x40552ad0
+SystemInitTask,0x4077123C,0x007712B0,be4cf8eb,bl,#0x4058453c
+SystemInitTask,0x40771240,0x007712B4,bacbf7eb,bl,#0x40564130
+SystemInitTask,0x40771244,0x007712B8,8944feeb,bl,#0x40702470
+SystemInitTask,0x40771248,0x007712BC,0a20a0e3,mov,"r2, #0xa"
+SystemInitTask,0x4077124C,0x007712C0,1910a0e3,mov,"r1, #0x19"
+SystemInitTask,0x40771250,0x007712C4,3200a0e3,mov,"r0, #0x32"
+SystemInitTask,0x40771254,0x007712C8,3044feeb,bl,#0x4070231c
+SystemInitTask,0x40771258,0x007712CC,8008f9eb,bl,#0x405b3460
+SystemInitTask,0x4077125C,0x007712D0,960000eb,bl,#0x407714bc
+SystemInitTask,0x40771260,0x007712D4,0d10f8eb,bl,#0x4057529c
+SystemInitTask,0x40771264,0x007712D8,0120a0e3,mov,"r2, #1"
+SystemInitTask,0x40771268,0x007712DC,0310a0e3,mov,"r1, #3"
+SystemInitTask,0x4077126C,0x007712E0,0d00b0e1,movs,"r0, sp"
+SystemInitTask,0x40771270,0x007712E4,0e4cf8eb,bl,#0x405842b0
+SystemInitTask,0x40771274,0x007712E8,0000dde5,ldrb,"r0, [sp]"
+SystemInitTask,0x40771278,0x007712EC,010050e3,cmp,"r0, #1"
+SystemInitTask,0x4077127C,0x007712F0,0800001a,bne,#0x407712a4
+SystemInitTask,0x40771280,0x007712F4,1000a0e3,mov,"r0, #0x10"
+SystemInitTask,0x40771284,0x007712F8,40119fe5,ldr,"r1, [pc, #0x140]"
+SystemInitTask,0x40771288,0x007712FC,0000c1e5,strb,"r0, [r1]"
+SystemInitTask,0x4077128C,0x00771300,2200a0e3,mov,"r0, #0x22"
+SystemInitTask,0x40771290,0x00771304,4c0d80e3,orr,"r0, r0, #76, #26"
+SystemInitTask,0x40771294,0x00771308,330afeeb,bl,#0x406f3b68
+SystemInitTask,0x40771298,0x0077130C,0100a0e3,mov,"r0, #1"
+SystemInitTask,0x4077129C,0x00771310,2c119fe5,ldr,"r1, [pc, #0x12c]"
+SystemInitTask,0x407712A0,0x00771314,0700c1e5,strb,"r0, [r1, #7]"
+SystemInitTask,0x407712A4,0x00771318,9252f8eb,bl,#0x40585cf4
+SystemInitTask,0x407712A8,0x0077131C,a28bf7eb,bl,#0x40554138
+SystemInitTask,0x407712AC,0x00771320,20019fe5,ldr,"r0, [pc, #0x120]"
+SystemInitTask,0x407712B0,0x00771324,d6a1f7eb,bl,#0x40559a10
+SystemInitTask,0x407712B4,0x00771328,000050e3,cmp,"r0, #0"
+SystemInitTask,0x407712B8,0x0077132C,0100005a,bpl,#0x407712c4
+SystemInitTask,0x407712BC,0x00771330,14019fe5,ldr,"r0, [pc, #0x114]"
+SystemInitTask,0x407712C0,0x00771334,d2a1f7eb,bl,#0x40559a10
+SystemInitTask,0x407712C4,0x00771338,277cf8eb,bl,#0x40590368
+SystemInitTask,0x407712C8,0x0077133C,801ca0e3,mov,"r1, #128, #24"
+SystemInitTask,0x407712CC,0x00771340,08019fe5,ldr,"r0, [pc, #0x108]"
+SystemInitTask,0x407712D0,0x00771344,a065f7eb,bl,#0x4054a958
+SystemInitTask,0x407712D4,0x00771348,7a74feeb,bl,#0x4070e4c4
+SystemInitTask,0x407712D8,0x0077134C,0000a0e3,mov,"r0, #0"
+SystemInitTask,0x407712DC,0x00771350,fc109fe5,ldr,"r1, [pc, #0xfc]"
+SystemInitTask,0x407712E0,0x00771354,041091e5,ldr,"r1, [r1, #4]"
+SystemInitTask,0x407712E4,0x00771358,31ff2fe1,blx,r1
+SystemInitTask,0x407712E8,0x0077135C,f4009fe5,ldr,"r0, [pc, #0xf4]"
+SystemInitTask,0x407712EC,0x00771360,0100d0e5,ldrb,"r0, [r0, #1]"
+SystemInitTask,0x407712F0,0x00771364,010050e3,cmp,"r0, #1"
+SystemInitTask,0x407712F4,0x00771368,0200001a,bne,#0x40771304
+SystemInitTask,0x407712F8,0x0077136C,e8009fe5,ldr,"r0, [pc, #0xe8]"
+SystemInitTask,0x407712FC,0x00771370,040090e5,ldr,"r0, [r0, #4]"
+SystemInitTask,0x40771300,0x00771374,30ff2fe1,blx,r0
+SystemInitTask,0x40771304,0x00771378,e0009fe5,ldr,"r0, [pc, #0xe0]"
+SystemInitTask,0x40771308,0x0077137C,080090e5,ldr,"r0, [r0, #8]"
+SystemInitTask,0x4077130C,0x00771380,30ff2fe1,blx,r0
+SystemInitTask,0x40771310,0x00771384,d8009fe5,ldr,"r0, [pc, #0xd8]"
+SystemInitTask,0x40771314,0x00771388,3c0090e5,ldr,"r0, [r0, #0x3c]"
+SystemInitTask,0x40771318,0x0077138C,30ff2fe1,blx,r0
+SystemInitTask,0x4077131C,0x00771390,d0009fe5,ldr,"r0, [pc, #0xd0]"
+SystemInitTask,0x40771320,0x00771394,d0109fe5,ldr,"r1, [pc, #0xd0]"
+SystemInitTask,0x40771324,0x00771398,881291e5,ldr,"r1, [r1, #0x288]"
+SystemInitTask,0x40771328,0x0077139C,31ff2fe1,blx,r1
+KeyProcTask,0x4079AF58,0x0079AFCC,00502de9,push,"{ip, lr}"
+KeyProcTask,0x4079AF5C,0x0079AFD0,0000a0e3,mov,"r0, #0"
+KeyProcTask,0x4079AF60,0x0079AFD4,0a10a0e3,mov,"r1, #0xa"
+KeyProcTask,0x4079AF64,0x0079AFD8,40009fe5,ldr,"r0, [pc, #0x40]"
+KeyProcTask,0x4079AF68,0x0079AFDC,7a90f9eb,bl,#0x405ff158
+KeyProcTask,0x4079AF6C,0x0079AFE0,b71bfeeb,bl,#0x40721e50
+KeyProcTask,0x4079AF70,0x0079AFE4,ff0010e2,ands,"r0, r0, #0xff"
+KeyProcTask,0x4079AF74,0x0079AFE8,000050e3,cmp,"r0, #0"
+KeyProcTask,0x4079AF78,0x0079AFEC,f8ffff0a,beq,#0x4079af60
+KeyProcTask,0x4079AF7C,0x0079AFF0,0000a0e3,mov,"r0, #0"
+KeyProcTask,0x4079AF80,0x0079AFF4,0e17feeb,bl,#0x40720bc0
+KeyProcTask,0x4079AF84,0x0079AFF8,24009fe5,ldr,"r0, [pc, #0x24]"
+KeyProcTask,0x4079AF88,0x0079AFFC,0000d0e5,ldrb,"r0, [r0]"
+KeyProcTask,0x4079AF8C,0x0079B000,000050e3,cmp,"r0, #0"
+KeyProcTask,0x4079AF90,0x0079B004,f2ffff0a,beq,#0x4079af60
+KeyProcTask,0x4079AF94,0x0079B008,0000a0e3,mov,"r0, #0"
+KeyProcTask,0x4079AF98,0x0079B00C,10109fe5,ldr,"r1, [pc, #0x10]"
+KeyProcTask,0x4079AF9C,0x0079B010,0000c1e5,strb,"r0, [r1]"
+KeyProcTask,0x4079AFA0,0x0079B014,0c009fe5,ldr,"r0, [pc, #0xc]"
+KeyProcTask,0x4079AFA4,0x0079B018,45d2f6eb,bl,#0x4054f8c0
+KeyProcTask,0x4079AFA8,0x0079B01C,ecffffea,b,#0x4079af60
+KeyProcTask,0x4079AFAC,0x0079B020,a40ba340,adcmi,"r0, r3, r4, lsr #23"
+KeyProcTask,0x4079AFB0,0x0079B024,9d9fcc40,smullmi,"sb, ip, sp, pc"
+KeyProcTask,0x4079AFB4,0x0079B028,dc0ba340,.byte,"0xdc, 0x0b, 0xa3, 0x40"
+KeyProcTask,0x4079AFB8,0x0079B02C,00402de9,stmdb,"sp!, {lr}"
+KeyProcTask,0x4079AFBC,0x0079B030,0cd04de2,sub,"sp, sp, #0xc"
+KeyProcTask,0x4079AFC0,0x0079B034,48009fe5,ldr,"r0, [pc, #0x48]"
+KeyProcTask,0x4079AFC4,0x0079B038,04008de5,str,"r0, [sp, #4]"
+KeyProcTask,0x4079AFC8,0x0079B03C,44009fe5,ldr,"r0, [pc, #0x44]"
+KeyProcTask,0x4079AFCC,0x0079B040,00008de5,str,"r0, [sp]"
+KeyProcTask,0x4079AFD0,0x0079B044,b130a0e3,mov,"r3, #0xb1"
+KeyProcTask,0x4079AFD4,0x0079B048,403f83e3,orr,"r3, r3, #64, #30"
+KeyProcTask,0x4079AFD8,0x0079B04C,5f20a0e3,mov,"r2, #0x5f"
+KeyProcTask,0x4079AFDC,0x0079B050,402f82e3,orr,"r2, r2, #64, #30"
+KeyProcTask,0x4079AFE0,0x0079B054,0610a0e3,mov,"r1, #6"
+KeyProcTask,0x4079AFE4,0x0079B058,0000a0e3,mov,"r0, #0"
+KeyProcTask,0x4079AFE8,0x0079B05C,837cf6eb,bl,#0x4053a1fc
+KeyProcTask,0x4079AFEC,0x0079B060,000050e3,cmp,"r0, #0"
+KeyProcTask,0x4079AFF0,0x0079B064,0500001a,bne,#0x4079b00c
+KeyProcTask,0x4079AFF4,0x0079B068,0000a0e3,mov,"r0, #0"
+KeyProcTask,0x4079AFF8,0x0079B06C,ba7cf6eb,bl,#0x4053a2e8
+KeyProcTask,0x4079AFFC,0x0079B070,000050e3,cmp,"r0, #0"
+KeyProcTask,0x4079B000,0x0079B074,0100001a,bne,#0x4079b00c
+KeyProcTask,0x4079B004,0x0079B078,0000a0e3,mov,"r0, #0"
+KeyProcTask,0x4079B008,0x0079B07C,787cf6eb,bl,#0x4053a1f0
+KeyProcTask,0x4079B00C,0x0079B080,0780bde8,pop,"{r0, r1, r2, pc}"
+KeyProcTask,0x4079B010,0x0079B084,70f17040,rsbsmi,"pc, r0, r0, ror r1"
+KeyProcTask,0x4079B014,0x0079B088,08df7540,rsbsmi,"sp, r5, r8, lsl #30"
+KeyProcTask,0x4079B018,0x0079B08C,e3370000,andeq,"r3, r0, r3, ror #15"
+KeyProcTask,0x4079B01C,0x0079B090,00000000,andeq,"r0, r0, r0"
+KeyProcTask,0x4079B020,0x0079B094,0000e337,strblo,"r0, [r3, r0]!"
+KeyProcTask,0x4079B024,0x0079B098,e3370000,andeq,"r3, r0, r3, ror #15"
+KeyProcTask,0x4079B028,0x0079B09C,00000000,andeq,"r0, r0, r0"
+KeyProcTask,0x4079B02C,0x0079B0A0,e337e337,strblo,"r3, [r3, r3, ror #15]!"
+KeyProcTask,0x4079B030,0x0079B0A4,e3370000,andeq,"r3, r0, r3, ror #15"
+KeyProcTask,0x4079B034,0x0079B0A8,0000e337,strblo,"r0, [r3, r0]!"
+KeyProcTask,0x4079B038,0x0079B0AC,e337e337,strblo,"r3, [r3, r3, ror #15]!"
+KeyProcTask,0x4079B03C,0x0079B0B0,e3370000,andeq,"r3, r0, r3, ror #15"
+KeyProcTask,0x4079B040,0x0079B0B4,e337e337,strblo,"r3, [r3, r3, ror #15]!"
+KeyProcTask,0x4079B044,0x0079B0B8,e337e337,strblo,"r3, [r3, r3, ror #15]!"
+KeyProcTask,0x4079B048,0x0079B0BC,e337e337,strblo,"r3, [r3, r3, ror #15]!"
+KeyProcTask,0x4079B04C,0x0079B0C0,e337e337,strblo,"r3, [r3, r3, ror #15]!"
+KeyProcTask,0x4079B050,0x0079B0C4,e3370000,andeq,"r3, r0, r3, ror #15"
+KeyProcTask,0x4079B054,0x0079B0C8,e337e337,strblo,"r3, [r3, r3, ror #15]!"
+GuiProcTask,0x4079FEA4,0x0079FF18,00502de9,push,"{ip, lr}"
+GuiProcTask,0x4079FEA8,0x0079FF1C,14009fe5,ldr,"r0, [pc, #0x14]"
+GuiProcTask,0x4079FEAC,0x0079FF20,d108d0e1,ldrsb,"r0, [r0, #0x81]"
+GuiProcTask,0x4079FEB0,0x0079FF24,728afdeb,bl,#0x40702880
+GuiProcTask,0x4079FEB4,0x0079FF28,0c009fe5,ldr,"r0, [pc, #0xc]"
+GuiProcTask,0x4079FEB8,0x0079FF2C,b24df8eb,bl,#0x405b3588
+GuiProcTask,0x4079FEBC,0x0079FF30,e63bffeb,bl,#0x4076ee5c
+GuiProcTask,0x4079FEC0,0x0079FF34,fbffffea,b,#0x4079feb4
+GuiProcTask,0x4079FEC4,0x0079FF38,b809a340,.byte,"0xb8, 0x09, 0xa3, 0x40"
+GuiProcTask,0x4079FEC8,0x0079FF3C,140ca340,adcmi,"r0, r3, r4, lsl ip"
+GuiProcTask,0x4079FECC,0x0079FF40,4c31303a,blo,#0x413ac404
+GuiProcTask,0x4079FED0,0x0079FF44,3a25733a,blo,#0x424693c0
+GuiProcTask,0x4079FED4,0x0079FF48,3a257825,ldrbhs,"r2, [r8, #-0x53a]!"
+GuiProcTask,0x4079FED8,0x0079FF4C,78257825,ldrbhs,"r2, [r8, #-0x578]!"
+GuiProcTask,0x4079FEDC,0x0079FF50,78257825,ldrbhs,"r2, [r8, #-0x578]!"
+GuiProcTask,0x4079FEE0,0x0079FF54,78257825,ldrbhs,"r2, [r8, #-0x578]!"
+GuiProcTask,0x4079FEE4,0x0079FF58,7825783a,blo,#0x425a94cc
+GuiProcTask,0x4079FEE8,0x0079FF5C,3a31304c,ldcmi,"p1, c3, [r0], #-0xe8"
+GuiProcTask,0x4079FEEC,0x0079FF60,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FEF0,0x0079FF64,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FEF4,0x0079FF68,00003040,eorsmi,"r0, r0, r0"
+GuiProcTask,0x4079FEF8,0x0079FF6C,48804880,subhi,"r8, r8, r8, asr #32"
+GuiProcTask,0x4079FEFC,0x0079FF70,49004900,subeq,"r0, sb, sb, asr #32"
+GuiProcTask,0x4079FF00,0x0079FF74,32600490,andls,"r6, r4, r2, lsr r0"
+GuiProcTask,0x4079FF04,0x0079FF78,04900890,andls,"sb, r8, r4"
+GuiProcTask,0x4079FF08,0x0079FF7C,08901060,andsvs,"sb, r0, r8"
+GuiProcTask,0x4079FF0C,0x0079FF80,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FF10,0x0079FF84,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FF14,0x0079FF88,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FF18,0x0079FF8C,00001c00,andseq,"r0, ip, r0"
+GuiProcTask,0x4079FF1C,0x0079FF90,22002200,eoreq,"r0, r2, r2, lsr #32"
+GuiProcTask,0x4079FF20,0x0079FF94,22001400,andseq,"r0, r4, r2, lsr #32"
+GuiProcTask,0x4079FF24,0x0079FF98,38004480,subhi,"r0, r4, r8, lsr r0"
+GuiProcTask,0x4079FF28,0x0079FF9C,44804300,subeq,"r8, r3, r4, asr #32"
+GuiProcTask,0x4079FF2C,0x0079FFA0,43803cc0,eorsgt,"r8, ip, r3, asr #32"
+GuiProcTask,0x4079FF30,0x0079FFA4,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FF34,0x0079FFA8,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FF38,0x0079FFAC,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FF3C,0x0079FFB0,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FF40,0x0079FFB4,00000800,andeq,"r0, r8, r0"
+GuiProcTask,0x4079FF44,0x0079FFB8,08000800,andeq,"r0, r8, r8"
+GuiProcTask,0x4079FF48,0x0079FFBC,7f000800,andeq,"r0, r8, pc, ror r0"
+GuiProcTask,0x4079FF4C,0x0079FFC0,08000800,andeq,"r0, r8, r8"
+GuiProcTask,0x4079FF50,0x0079FFC4,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FF54,0x0079FFC8,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FF58,0x0079FFCC,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FF5C,0x0079FFD0,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FF60,0x0079FFD4,00000800,andeq,"r0, r8, r0"
+GuiProcTask,0x4079FF64,0x0079FFD8,14001400,andseq,"r0, r4, r4, lsl r0"
+GuiProcTask,0x4079FF68,0x0079FFDC,14002200,eoreq,"r0, r2, r4, lsl r0"
+GuiProcTask,0x4079FF6C,0x0079FFE0,22004100,subeq,"r0, r1, r2, lsr #32"
+GuiProcTask,0x4079FF70,0x0079FFE4,7f004100,subeq,"r0, r1, pc, ror r0"
+GuiProcTask,0x4079FF74,0x0079FFE8,80808080,addhi,"r8, r0, r0, lsl #1"
+GuiProcTask,0x4079FF78,0x0079FFEC,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FF7C,0x0079FFF0,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FF80,0x0079FFF4,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FF84,0x0079FFF8,00007f00,rsbseq,"r0, pc, r0"
+GuiProcTask,0x4079FF88,0x0079FFFC,40804080,subhi,"r8, r0, r0, asr #32"
+GuiProcTask,0x4079FF8C,0x007A0000,40804100,subeq,"r8, r1, r0, asr #32"
+GuiProcTask,0x4079FF90,0x007A0004,7f004080,subhi,"r0, r0, pc, ror r0"
+GuiProcTask,0x4079FF94,0x007A0008,40804080,subhi,"r8, r0, r0, asr #32"
+GuiProcTask,0x4079FF98,0x007A000C,40807f00,rsbseq,"r8, pc, r0, asr #32"
+GuiProcTask,0x4079FF9C,0x007A0010,00000000,andeq,"r0, r0, r0"
+GuiProcTask,0x4079FFA0,0x007A0014,00000000,andeq,"r0, r0, r0"
+SsmProcTask,0x407999C0,0x00799A34,00502de9,push,"{ip, lr}"
+SsmProcTask,0x407999C4,0x00799A38,50009fe5,ldr,"r0, [pc, #0x50]"
+SsmProcTask,0x407999C8,0x00799A3C,ee66f8eb,bl,#0x405b3588
+SsmProcTask,0x407999CC,0x00799A40,6d18f7eb,bl,#0x4055fb88
+SsmProcTask,0x407999D0,0x00799A44,48009fe5,ldr,"r0, [pc, #0x48]"
+SsmProcTask,0x407999D4,0x00799A48,0100d0e5,ldrb,"r0, [r0, #1]"
+SsmProcTask,0x407999D8,0x00799A4C,010050e3,cmp,"r0, #1"
+SsmProcTask,0x407999DC,0x00799A50,0400001a,bne,#0x407999f4
+SsmProcTask,0x407999E0,0x00799A54,0000a0e3,mov,"r0, #0"
+SsmProcTask,0x407999E4,0x00799A58,34109fe5,ldr,"r1, [pc, #0x34]"
+SsmProcTask,0x407999E8,0x00799A5C,0100c1e5,strb,"r0, [r1, #1]"
+SsmProcTask,0x407999EC,0x00799A60,30009fe5,ldr,"r0, [pc, #0x30]"
+SsmProcTask,0x407999F0,0x00799A64,b2d7f6eb,bl,#0x4054f8c0
+SsmProcTask,0x407999F4,0x00799A68,24009fe5,ldr,"r0, [pc, #0x24]"
+SsmProcTask,0x407999F8,0x00799A6C,0200d0e5,ldrb,"r0, [r0, #2]"
+SsmProcTask,0x407999FC,0x00799A70,010050e3,cmp,"r0, #1"
+SsmProcTask,0x40799A00,0x00799A74,efffff1a,bne,#0x407999c4
+SsmProcTask,0x40799A04,0x00799A78,0000a0e3,mov,"r0, #0"
+SsmProcTask,0x40799A08,0x00799A7C,10109fe5,ldr,"r1, [pc, #0x10]"
+SsmProcTask,0x40799A0C,0x00799A80,0200c1e5,strb,"r0, [r1, #2]"
+SsmProcTask,0x40799A10,0x00799A84,10009fe5,ldr,"r0, [pc, #0x10]"
+SsmProcTask,0x40799A14,0x00799A88,a9d7f6eb,bl,#0x4054f8c0
+SsmProcTask,0x40799A18,0x00799A8C,e9ffffea,b,#0x407999c4
+SsmProcTask,0x40799A1C,0x00799A90,dc0ba340,.byte,"0xdc, 0x0b, 0xa3, 0x40"
+SsmProcTask,0x40799A20,0x00799A94,acbab140,adcsmi,"fp, r1, ip, lsr #21"
+SsmProcTask,0x40799A24,0x00799A98,c00ba340,adcmi,"r0, r3, r0, asr #23"
+SsmProcTask,0x40799A28,0x00799A9C,140ca340,adcmi,"r0, r3, r4, lsl ip"
+SsmProcTask,0x40799A2C,0x00799AA0,10402de9,push,"{r4, lr}"
+SsmProcTask,0x40799A30,0x00799AA4,08d04de2,sub,"sp, sp, #8"
+SsmProcTask,0x40799A34,0x00799AA8,0040b0e1,movs,"r4, r0"
+SsmProcTask,0x40799A38,0x00799AAC,0100b0e1,movs,"r0, r1"
+SsmProcTask,0x40799A3C,0x00799AB0,000050e3,cmp,"r0, #0"
+SsmProcTask,0x40799A40,0x00799AB4,0100001a,bne,#0x40799a4c
+SsmProcTask,0x40799A44,0x00799AB8,0000e0e3,mvn,"r0, #0"
+SsmProcTask,0x40799A48,0x00799ABC,110000ea,b,#0x40799a94
+SsmProcTask,0x40799A4C,0x00799AC0,003090e5,ldr,"r3, [r0]"
+SsmProcTask,0x40799A50,0x00799AC4,181093e5,ldr,"r1, [r3, #0x18]"
+SsmProcTask,0x40799A54,0x00799AC8,000051e3,cmp,"r1, #0"
+SsmProcTask,0x40799A58,0x00799ACC,0300001a,bne,#0x40799a6c
+SsmProcTask,0x40799A5C,0x00799AD0,2c10a0e3,mov,"r1, #0x2c"
+SsmProcTask,0x40799A60,0x00799AD4,0c1080e5,str,"r1, [r0, #0xc]"
+SsmProcTask,0x40799A64,0x00799AD8,0000e0e3,mvn,"r0, #0"
+SsmProcTask,0x40799A68,0x00799ADC,090000ea,b,#0x40799a94
+SsmProcTask,0x40799A6C,0x00799AE0,0040cde5,strb,"r4, [sp]"
+SsmProcTask,0x40799A70,0x00799AE4,0120a0e3,mov,"r2, #1"
+SsmProcTask,0x40799A74,0x00799AE8,0d10b0e1,movs,"r1, sp"
+SsmProcTask,0x40799A78,0x00799AEC,183093e5,ldr,"r3, [r3, #0x18]"
+SsmProcTask,0x40799A7C,0x00799AF0,33ff2fe1,blx,r3
+SsmProcTask,0x40799A80,0x00799AF4,010050e3,cmp,"r0, #1"
+SsmProcTask,0x40799A84,0x00799AF8,0100000a,beq,#0x40799a90
+SsmProcTask,0x40799A88,0x00799AFC,0000e0e3,mvn,"r0, #0"
+SsmProcTask,0x40799A8C,0x00799B00,000000ea,b,#0x40799a94
+SsmProcTask,0x40799A90,0x00799B04,0400b0e1,movs,"r0, r4"
+SsmProcTask,0x40799A94,0x00799B08,1680bde8,pop,"{r1, r2, r4, pc}"
+SsmProcTask,0x40799A98,0x00799B0C,463a5c4d,vldrmi,"s7, [ip, #-0x118]"
+SsmProcTask,0x40799A9C,0x00799B10,7920576f,svcvs,#0x572079
+SsmProcTask,0x40799AA0,0x00799B14,726b5c32,subslo,"r6, ip, #0x1c800"
+SsmProcTask,0x40799AA4,0x00799B18,30313644,ldrtmi,"r3, [r6], #-0x130"
+SsmProcTask,0x40799AA8,0x00799B1C,47264450,subpl,"r2, r4, r7, asr #12"
+SsmProcTask,0x40799AAC,0x00799B20,b0e6b1be,mrclt,"p6, #5, lr, c1, c0, #5"
+SsmProcTask,0x40799AB0,0x00799B24,bcc6bbae,mrcge,"p6, #5, ip, c11, c12, #5"
+SsmProcTask,0x40799AB4,0x00799B28,5c4c656d,stclvs,"p12, c4, [r5, #-0x170]!"
+SsmProcTask,0x40799AB8,0x00799B2C,6f6e5368,ldmdavs,"r3, {r0, r1, r2, r3, r5, r6, sb, sl, fp, sp, lr} ^"
+SsmProcTask,0x40799ABC,0x00799B30,61726b50,rsbpl,"r7, fp, r1, ror #4"
+FuncProcTask,0x40772D18,0x00772D8C,70402de9,push,"{r4, r5, r6, lr}"
+FuncProcTask,0x40772D1C,0x00772D90,0000a0e3,mov,"r0, #0"
+FuncProcTask,0x40772D20,0x00772D94,0060a0e3,mov,"r6, #0"
+FuncProcTask,0x40772D24,0x00772D98,eefbf8eb,bl,#0x405b1ce4
+FuncProcTask,0x40772D28,0x00772D9C,c1e5f7eb,bl,#0x4056c434
+FuncProcTask,0x40772D2C,0x00772DA0,b0129fe5,ldr,"r1, [pc, #0x2b0]"
+FuncProcTask,0x40772D30,0x00772DA4,0000c1e5,strb,"r0, [r1]"
+FuncProcTask,0x40772D34,0x00772DA8,0400a0e3,mov,"r0, #4"
+FuncProcTask,0x40772D38,0x00772DAC,11edf7eb,bl,#0x4056e184
+FuncProcTask,0x40772D3C,0x00772DB0,bee7f7eb,bl,#0x4056cc3c
+FuncProcTask,0x40772D40,0x00772DB4,0800a0e3,mov,"r0, #8"
+FuncProcTask,0x40772D44,0x00772DB8,9c129fe5,ldr,"r1, [pc, #0x29c]"
+FuncProcTask,0x40772D48,0x00772DBC,1c00c1e5,strb,"r0, [r1, #0x1c]"
+FuncProcTask,0x40772D4C,0x00772DC0,0310a0e3,mov,"r1, #3"
+FuncProcTask,0x40772D50,0x00772DC4,900ca0e3,mov,"r0, #144, #24"
+FuncProcTask,0x40772D54,0x00772DC8,52e7f7eb,bl,#0x4056caa4
+FuncProcTask,0x40772D58,0x00772DCC,1400a0e3,mov,"r0, #0x14"
+FuncProcTask,0x40772D5C,0x00772DD0,48f0f7eb,bl,#0x4056ee84
+FuncProcTask,0x40772D60,0x00772DD4,0100a0e3,mov,"r0, #1"
+FuncProcTask,0x40772D64,0x00772DD8,82eaf7eb,bl,#0x4056d774
+FuncProcTask,0x40772D68,0x00772DDC,0300a0e3,mov,"r0, #3"
+FuncProcTask,0x40772D6C,0x00772DE0,c2ecf7eb,bl,#0x4056e07c
+FuncProcTask,0x40772D70,0x00772DE4,a459f9eb,bl,#0x405c9408
+FuncProcTask,0x40772D74,0x00772DE8,1159f9eb,bl,#0x405c91c0
+FuncProcTask,0x40772D78,0x00772DEC,3e59f9eb,bl,#0x405c9278
+FuncProcTask,0x40772D7C,0x00772DF0,cce5f7eb,bl,#0x4056c4b4
+FuncProcTask,0x40772D80,0x00772DF4,0020b0e1,movs,"r2, r0"
+FuncProcTask,0x40772D84,0x00772DF8,ff2012e2,ands,"r2, r2, #0xff"
+FuncProcTask,0x40772D88,0x00772DFC,5c129fe5,ldr,"r1, [pc, #0x25c]"
+FuncProcTask,0x40772D8C,0x00772E00,5c029fe5,ldr,"r0, [pc, #0x25c]"
+FuncProcTask,0x40772D90,0x00772E04,30b3f7eb,bl,#0x4055fa58
+FuncProcTask,0x40772D94,0x00772E08,14e6f7eb,bl,#0x4056c5ec
+FuncProcTask,0x40772D98,0x00772E0C,0030b0e1,movs,"r3, r0"
+FuncProcTask,0x40772D9C,0x00772E10,ff3013e2,ands,"r3, r3, #0xff"
+FuncProcTask,0x40772DA0,0x00772E14,0008a0e1,lsl,"r0, r0, #0x10"
+FuncProcTask,0x40772DA4,0x00772E18,2008b0e1,lsrs,"r0, r0, #0x10"
+FuncProcTask,0x40772DA8,0x00772E1C,2024b0e1,lsrs,"r2, r0, #8"
+FuncProcTask,0x40772DAC,0x00772E20,ff2012e2,ands,"r2, r2, #0xff"
+FuncProcTask,0x40772DB0,0x00772E24,3c129fe5,ldr,"r1, [pc, #0x23c]"
+FuncProcTask,0x40772DB4,0x00772E28,3c029fe5,ldr,"r0, [pc, #0x23c]"
+FuncProcTask,0x40772DB8,0x00772E2C,26b3f7eb,bl,#0x4055fa58
+FuncProcTask,0x40772DBC,0x00772E30,0100a0e3,mov,"r0, #1"
+FuncProcTask,0x40772DC0,0x00772E34,52ebf7eb,bl,#0x4056db10
+FuncProcTask,0x40772DC4,0x00772E38,0120a0e3,mov,"r2, #1"
+FuncProcTask,0x40772DC8,0x00772E3C,0010a0e3,mov,"r1, #0"
+FuncProcTask,0x40772DCC,0x00772E40,0000a0e3,mov,"r0, #0"
+FuncProcTask,0x40772DD0,0x00772E44,ededf7eb,bl,#0x4056e58c
+FuncProcTask,0x40772DD4,0x00772E48,0008a0e1,lsl,"r0, r0, #0x10"
+FuncProcTask,0x40772DD8,0x00772E4C,2008b0e1,lsrs,"r0, r0, #0x10"
+FuncProcTask,0x40772DDC,0x00772E50,d2ebf7eb,bl,#0x4056dd2c
+FuncProcTask,0x40772DE0,0x00772E54,0020a0e3,mov,"r2, #0"
+FuncProcTask,0x40772DE4,0x00772E58,0010a0e3,mov,"r1, #0"
+FuncProcTask,0x40772DE8,0x00772E5C,0000a0e3,mov,"r0, #0"
+FuncProcTask,0x40772DEC,0x00772E60,e6edf7eb,bl,#0x4056e58c
+FuncProcTask,0x40772DF0,0x00772E64,0008a0e1,lsl,"r0, r0, #0x10"
+FuncProcTask,0x40772DF4,0x00772E68,2008b0e1,lsrs,"r0, r0, #0x10"
+FuncProcTask,0x40772DF8,0x00772E6C,85ebf7eb,bl,#0x4056dc14
+FuncProcTask,0x40772DFC,0x00772E70,0120a0e3,mov,"r2, #1"
+FuncProcTask,0x40772E00,0x00772E74,0110a0e3,mov,"r1, #1"
+FuncProcTask,0x40772E04,0x00772E78,0000a0e3,mov,"r0, #0"
+FuncProcTask,0x40772E08,0x00772E7C,dfedf7eb,bl,#0x4056e58c
+FuncProcTask,0x40772E0C,0x00772E80,0008a0e1,lsl,"r0, r0, #0x10"
+FuncProcTask,0x40772E10,0x00772E84,2008b0e1,lsrs,"r0, r0, #0x10"
+FuncProcTask,0x40772E14,0x00772E88,50ecf7eb,bl,#0x4056df5c
+ParseProcTask,0x4079AFB8,0x0079B02C,00402de9,stmdb,"sp!, {lr}"
+ParseProcTask,0x4079AFBC,0x0079B030,0cd04de2,sub,"sp, sp, #0xc"
+ParseProcTask,0x4079AFC0,0x0079B034,48009fe5,ldr,"r0, [pc, #0x48]"
+ParseProcTask,0x4079AFC4,0x0079B038,04008de5,str,"r0, [sp, #4]"
+ParseProcTask,0x4079AFC8,0x0079B03C,44009fe5,ldr,"r0, [pc, #0x44]"
+ParseProcTask,0x4079AFCC,0x0079B040,00008de5,str,"r0, [sp]"
+ParseProcTask,0x4079AFD0,0x0079B044,b130a0e3,mov,"r3, #0xb1"
+ParseProcTask,0x4079AFD4,0x0079B048,403f83e3,orr,"r3, r3, #64, #30"
+ParseProcTask,0x4079AFD8,0x0079B04C,5f20a0e3,mov,"r2, #0x5f"
+ParseProcTask,0x4079AFDC,0x0079B050,402f82e3,orr,"r2, r2, #64, #30"
+ParseProcTask,0x4079AFE0,0x0079B054,0610a0e3,mov,"r1, #6"
+ParseProcTask,0x4079AFE4,0x0079B058,0000a0e3,mov,"r0, #0"
+ParseProcTask,0x4079AFE8,0x0079B05C,837cf6eb,bl,#0x4053a1fc
+ParseProcTask,0x4079AFEC,0x0079B060,000050e3,cmp,"r0, #0"
+ParseProcTask,0x4079AFF0,0x0079B064,0500001a,bne,#0x4079b00c
+ParseProcTask,0x4079AFF4,0x0079B068,0000a0e3,mov,"r0, #0"
+ParseProcTask,0x4079AFF8,0x0079B06C,ba7cf6eb,bl,#0x4053a2e8
+ParseProcTask,0x4079AFFC,0x0079B070,000050e3,cmp,"r0, #0"
+ParseProcTask,0x4079B000,0x0079B074,0100001a,bne,#0x4079b00c
+ParseProcTask,0x4079B004,0x0079B078,0000a0e3,mov,"r0, #0"
+ParseProcTask,0x4079B008,0x0079B07C,787cf6eb,bl,#0x4053a1f0
+ParseProcTask,0x4079B00C,0x0079B080,0780bde8,pop,"{r0, r1, r2, pc}"
+ParseProcTask,0x4079B010,0x0079B084,70f17040,rsbsmi,"pc, r0, r0, ror r1"
+ParseProcTask,0x4079B014,0x0079B088,08df7540,rsbsmi,"sp, r5, r8, lsl #30"
+ParseProcTask,0x4079B018,0x0079B08C,e3370000,andeq,"r3, r0, r3, ror #15"
+ParseProcTask,0x4079B01C,0x0079B090,00000000,andeq,"r0, r0, r0"
+ParseProcTask,0x4079B020,0x0079B094,0000e337,strblo,"r0, [r3, r0]!"
+ParseProcTask,0x4079B024,0x0079B098,e3370000,andeq,"r3, r0, r3, ror #15"
+ParseProcTask,0x4079B028,0x0079B09C,00000000,andeq,"r0, r0, r0"
+ParseProcTask,0x4079B02C,0x0079B0A0,e337e337,strblo,"r3, [r3, r3, ror #15]!"
+ParseProcTask,0x4079B030,0x0079B0A4,e3370000,andeq,"r3, r0, r3, ror #15"
+ParseProcTask,0x4079B034,0x0079B0A8,0000e337,strblo,"r0, [r3, r0]!"
+ParseProcTask,0x4079B038,0x0079B0AC,e337e337,strblo,"r3, [r3, r3, ror #15]!"
+ParseProcTask,0x4079B03C,0x0079B0B0,e3370000,andeq,"r3, r0, r3, ror #15"
+ParseProcTask,0x4079B040,0x0079B0B4,e337e337,strblo,"r3, [r3, r3, ror #15]!"
+ParseProcTask,0x4079B044,0x0079B0B8,e337e337,strblo,"r3, [r3, r3, ror #15]!"
+ParseProcTask,0x4079B048,0x0079B0BC,e337e337,strblo,"r3, [r3, r3, ror #15]!"
+ParseProcTask,0x4079B04C,0x0079B0C0,e337e337,strblo,"r3, [r3, r3, ror #15]!"
+ParseProcTask,0x4079B050,0x0079B0C4,e3370000,andeq,"r3, r0, r3, ror #15"
+ParseProcTask,0x4079B054,0x0079B0C8,e337e337,strblo,"r3, [r3, r3, ror #15]!"
+ParseProcTask,0x4079B058,0x0079B0CC,e3370000,andeq,"r3, r0, r3, ror #15"
+ParseProcTask,0x4079B05C,0x0079B0D0,0000e337,strblo,"r0, [r3, r0]!"
+ParseProcTask,0x4079B060,0x0079B0D4,e3370000,andeq,"r3, r0, r3, ror #15"
+ParseProcTask,0x4079B064,0x0079B0D8,00000000,andeq,"r0, r0, r0"
+ParseProcTask,0x4079B068,0x0079B0DC,e3370000,andeq,"r3, r0, r3, ror #15"
+ParseProcTask,0x4079B06C,0x0079B0E0,00000000,andeq,"r0, r0, r0"
+ParseProcTask,0x4079B070,0x0079B0E4,00000000,andeq,"r0, r0, r0"
+ParseProcTask,0x4079B074,0x0079B0E8,e0ff0000,andeq,"pc, r0, r0, ror #31"
+ParseProcTask,0x4079B078,0x0079B0EC,00000000,andeq,"r0, r0, r0"
+ParseProcTask,0x4079B07C,0x0079B0F0,0000e0ff,.byte,"0x00, 0x00, 0xe0, 0xff"
+ParseProcTask,0x4079B080,0x0079B0F4,e0ff0000,andeq,"pc, r0, r0, ror #31"
+ParseProcTask,0x4079B084,0x0079B0F8,00000000,andeq,"r0, r0, r0"
+ParseProcTask,0x4079B088,0x0079B0FC,e0ffe0ff,.byte,"0xe0, 0xff, 0xe0, 0xff"
+ParseProcTask,0x4079B08C,0x0079B100,e0ff0000,andeq,"pc, r0, r0, ror #31"
+ParseProcTask,0x4079B090,0x0079B104,0000e0ff,.byte,"0x00, 0x00, 0xe0, 0xff"
+ParseProcTask,0x4079B094,0x0079B108,e0ffe0ff,.byte,"0xe0, 0xff, 0xe0, 0xff"
+ParseProcTask,0x4079B098,0x0079B10C,e0ff0000,andeq,"pc, r0, r0, ror #31"
+ParseProcTask,0x4079B09C,0x0079B110,e0ffe0ff,.byte,"0xe0, 0xff, 0xe0, 0xff"
+ParseProcTask,0x4079B0A0,0x0079B114,e0ffe0ff,.byte,"0xe0, 0xff, 0xe0, 0xff"
+ParseProcTask,0x4079B0A4,0x0079B118,e0ffe0ff,.byte,"0xe0, 0xff, 0xe0, 0xff"
+ParseProcTask,0x4079B0A8,0x0079B11C,e0ffe0ff,.byte,"0xe0, 0xff, 0xe0, 0xff"
+ParseProcTask,0x4079B0AC,0x0079B120,e0ff0000,andeq,"pc, r0, r0, ror #31"
+ParseProcTask,0x4079B0B0,0x0079B124,e0ffe0ff,.byte,"0xe0, 0xff, 0xe0, 0xff"
+ParseProcTask,0x4079B0B4,0x0079B128,e0ff0000,andeq,"pc, r0, r0, ror #31"
+PeriodicProcTask,0x407970D4,0x00797148,00502de9,push,"{ip, lr}"
+PeriodicProcTask,0x407970D8,0x0079714C,05dffeeb,bl,#0x4074ecf4
+PeriodicProcTask,0x407970DC,0x00797150,120000ea,b,#0x4079712c
+PeriodicProcTask,0x407970E0,0x00797154,88009fe5,ldr,"r0, [pc, #0x88]"
+PeriodicProcTask,0x407970E4,0x00797158,0600d0e5,ldrb,"r0, [r0, #6]"
+PeriodicProcTask,0x407970E8,0x0079715C,000050e3,cmp,"r0, #0"
+PeriodicProcTask,0x407970EC,0x00797160,0800000a,beq,#0x40797114
+PeriodicProcTask,0x407970F0,0x00797164,78009fe5,ldr,"r0, [pc, #0x78]"
+PeriodicProcTask,0x407970F4,0x00797168,b000d0e1,ldrh,"r0, [r0]"
+PeriodicProcTask,0x407970F8,0x0079716C,000050e3,cmp,"r0, #0"
+PeriodicProcTask,0x407970FC,0x00797170,0400001a,bne,#0x40797114
+PeriodicProcTask,0x40797100,0x00797174,0000a0e3,mov,"r0, #0"
+PeriodicProcTask,0x40797104,0x00797178,b6ddffeb,bl,#0x4078e7e4
+PeriodicProcTask,0x40797108,0x0079717C,0000a0e3,mov,"r0, #0"
+PeriodicProcTask,0x4079710C,0x00797180,5c109fe5,ldr,"r1, [pc, #0x5c]"
+PeriodicProcTask,0x40797110,0x00797184,0600c1e5,strb,"r0, [r1, #6]"
+PeriodicProcTask,0x40797114,0x00797188,e26bf8eb,bl,#0x405b20a4
+PeriodicProcTask,0x40797118,0x0079718C,bae0feeb,bl,#0x4074f408
+PeriodicProcTask,0x4079711C,0x00797190,010050e3,cmp,"r0, #1"
+PeriodicProcTask,0x40797120,0x00797194,0100001a,bne,#0x4079712c
+PeriodicProcTask,0x40797124,0x00797198,48009fe5,ldr,"r0, [pc, #0x48]"
+PeriodicProcTask,0x40797128,0x0079719C,e4e1f6eb,bl,#0x4054f8c0
+PeriodicProcTask,0x4079712C,0x007971A0,0a10a0e3,mov,"r1, #0xa"
+PeriodicProcTask,0x40797130,0x007971A4,40009fe5,ldr,"r0, [pc, #0x40]"
+PeriodicProcTask,0x40797134,0x007971A8,07a0f9eb,bl,#0x405ff158
+PeriodicProcTask,0x40797138,0x007971AC,30009fe5,ldr,"r0, [pc, #0x30]"
+PeriodicProcTask,0x4079713C,0x007971B0,0600d0e5,ldrb,"r0, [r0, #6]"
+PeriodicProcTask,0x40797140,0x007971B4,000050e3,cmp,"r0, #0"
+PeriodicProcTask,0x40797144,0x007971B8,e5ffff0a,beq,#0x407970e0
+PeriodicProcTask,0x40797148,0x007971BC,20009fe5,ldr,"r0, [pc, #0x20]"
+PeriodicProcTask,0x4079714C,0x007971C0,b000d0e1,ldrh,"r0, [r0]"
+PeriodicProcTask,0x40797150,0x007971C4,000050e3,cmp,"r0, #0"
+PeriodicProcTask,0x40797154,0x007971C8,e1ffff0a,beq,#0x407970e0
+PeriodicProcTask,0x40797158,0x007971CC,10009fe5,ldr,"r0, [pc, #0x10]"
+PeriodicProcTask,0x4079715C,0x007971D0,b000d0e1,ldrh,"r0, [r0]"
+PeriodicProcTask,0x40797160,0x007971D4,010050e2,subs,"r0, r0, #1"
+PeriodicProcTask,0x40797164,0x007971D8,04109fe5,ldr,"r1, [pc, #4]"
+PeriodicProcTask,0x40797168,0x007971DC,b000c1e1,strh,"r0, [r1]"
+PeriodicProcTask,0x4079716C,0x007971E0,e8ffffea,b,#0x40797114
+PeriodicProcTask,0x40797170,0x007971E4,f8b3b140,ldrshtmi,"fp, [r1], r8"
+PeriodicProcTask,0x40797174,0x007971E8,dc0ba340,.byte,"0xdc, 0x0b, 0xa3, 0x40"
+PeriodicProcTask,0x40797178,0x007971EC,300ca340,adcmi,"r0, r3, r0, lsr ip"
+PeriodicProcTask,0x4079717C,0x007971F0,f0402de9,push,"{r4, r5, r6, r7, lr}"
+PeriodicProcTask,0x40797180,0x007971F4,0cd04de2,sub,"sp, sp, #0xc"
+PeriodicProcTask,0x40797184,0x007971F8,0040b0e1,movs,"r4, r0"
+PeriodicProcTask,0x40797188,0x007971FC,0150b0e1,movs,"r5, r1"
+PeriodicProcTask,0x4079718C,0x00797200,88009fe5,ldr,"r0, [pc, #0x88]"
+PeriodicProcTask,0x40797190,0x00797204,006090e5,ldr,"r6, [r0]"
+PeriodicProcTask,0x40797194,0x00797208,4000d6e5,ldrb,"r0, [r6, #0x40]"
+PeriodicProcTask,0x40797198,0x0079720C,010010e3,tst,"r0, #1"
+PeriodicProcTask,0x4079719C,0x00797210,0900000a,beq,#0x407971c8
+PeriodicProcTask,0x407971A0,0x00797214,0000a0e3,mov,"r0, #0"
+PeriodicProcTask,0x407971A4,0x00797218,04008de5,str,"r0, [sp, #4]"
+PeriodicProcTask,0x407971A8,0x0079721C,0000a0e3,mov,"r0, #0"
+PeriodicProcTask,0x407971AC,0x00797220,00008de5,str,"r0, [sp]"
+PeriodicProcTask,0x407971B0,0x00797224,0030a0e3,mov,"r3, #0"
+PeriodicProcTask,0x407971B4,0x00797228,0520b0e1,movs,"r2, r5"
+PeriodicProcTask,0x407971B8,0x0079722C,0310a0e3,mov,"r1, #3"
+PeriodicProcTask,0x407971BC,0x00797230,801f81e3,orr,"r1, r1, #128, #30"
+PeriodicProcTask,0x407971C0,0x00797234,0100a0e3,mov,"r0, #1"
+PeriodicProcTask,0x407971C4,0x00797238,6f93f7eb,bl,#0x4057bf88
+PeriodicProcTask,0x407971C8,0x0079723C,5c7094e5,ldr,"r7, [r4, #0x5c]"
+PeriodicProcTask,0x407971CC,0x00797240,000055e3,cmp,"r5, #0"
+PeriodicProcTask,0x407971D0,0x00797244,0100000a,beq,#0x407971dc
+usbTask,0x407723F0,0x00772464,f8402de9,push,"{r3, r4, r5, r6, r7, lr}"
+usbTask,0x407723F4,0x00772468,0040a0e3,mov,"r4, #0"
+usbTask,0x407723F8,0x0077246C,0050a0e3,mov,"r5, #0"
+usbTask,0x407723FC,0x00772470,0060a0e3,mov,"r6, #0"
+usbTask,0x40772400,0x00772474,9682f7eb,bl,#0x40552e60
+usbTask,0x40772404,0x00772478,0d82f7eb,bl,#0x40552c40
+usbTask,0x40772408,0x0077247C,0050b0e1,movs,"r5, r0"
+usbTask,0x4077240C,0x00772480,9c6ffeeb,bl,#0x4070e284
+usbTask,0x40772410,0x00772484,e36ffeeb,bl,#0x4070e3a4
+usbTask,0x40772414,0x00772488,bc129fe5,ldr,"r1, [pc, #0x2bc]"
+usbTask,0x40772418,0x0077248C,bc029fe5,ldr,"r0, [pc, #0x2bc]"
+usbTask,0x4077241C,0x00772490,172af8eb,bl,#0x4057cc80
+usbTask,0x40772420,0x00772494,110000ea,b,#0x4077246c
+usbTask,0x40772424,0x00772498,b4029fe5,ldr,"r0, [pc, #0x2b4]"
+usbTask,0x40772428,0x0077249C,0100d0e5,ldrb,"r0, [r0, #1]"
+usbTask,0x4077242C,0x007724A0,050050e3,cmp,"r0, #5"
+usbTask,0x40772430,0x007724A4,0800001a,bne,#0x40772458
+usbTask,0x40772434,0x007724A8,0060a0e3,mov,"r6, #0"
+usbTask,0x40772438,0x007724AC,0500b0e1,movs,"r0, r5"
+usbTask,0x4077243C,0x007724B0,1e82f7eb,bl,#0x40552cbc
+usbTask,0x40772440,0x007724B4,0000a0e3,mov,"r0, #0"
+usbTask,0x40772444,0x007724B8,98129fe5,ldr,"r1, [pc, #0x298]"
+usbTask,0x40772448,0x007724BC,0300c1e5,strb,"r0, [r1, #3]"
+usbTask,0x4077244C,0x007724C0,0010a0e3,mov,"r1, #0"
+usbTask,0x40772450,0x007724C4,0000a0e3,mov,"r0, #0"
+usbTask,0x40772454,0x007724C8,3bb6f7eb,bl,#0x4055fd48
+usbTask,0x40772458,0x007724CC,0600b0e1,movs,"r0, r6"
+usbTask,0x4077245C,0x007724D0,ff0010e2,ands,"r0, r0, #0xff"
+usbTask,0x40772460,0x007724D4,000050e3,cmp,"r0, #0"
+usbTask,0x40772464,0x007724D8,0000000a,beq,#0x4077246c
+usbTask,0x40772468,0x007724DC,4d82f7eb,bl,#0x40552da4
+usbTask,0x4077246C,0x007724E0,c810a0e3,mov,"r1, #0xc8"
+usbTask,0x40772470,0x007724E4,70029fe5,ldr,"r0, [pc, #0x270]"
+usbTask,0x40772474,0x007724E8,3733faeb,bl,#0x405ff158
+usbTask,0x40772478,0x007724EC,205ff8eb,bl,#0x4058a100
+usbTask,0x4077247C,0x007724F0,68029fe5,ldr,"r0, [pc, #0x268]"
+usbTask,0x40772480,0x007724F4,0100d0e5,ldrb,"r0, [r0, #1]"
+usbTask,0x40772484,0x007724F8,54129fe5,ldr,"r1, [pc, #0x254]"
+usbTask,0x40772488,0x007724FC,0100c1e5,strb,"r0, [r1, #1]"
+usbTask,0x4077248C,0x00772500,58029fe5,ldr,"r0, [pc, #0x258]"
+usbTask,0x40772490,0x00772504,080090e5,ldr,"r0, [r0, #8]"
+usbTask,0x40772494,0x00772508,44129fe5,ldr,"r1, [pc, #0x244]"
+usbTask,0x40772498,0x0077250C,080081e5,str,"r0, [r1, #8]"
+usbTask,0x4077249C,0x00772510,0000a0e3,mov,"r0, #0"
+usbTask,0x407724A0,0x00772514,44129fe5,ldr,"r1, [pc, #0x244]"
+usbTask,0x407724A4,0x00772518,0100c1e5,strb,"r0, [r1, #1]"
+usbTask,0x407724A8,0x0077251C,175ff8eb,bl,#0x4058a10c
+usbTask,0x407724AC,0x00772520,2c029fe5,ldr,"r0, [pc, #0x22c]"
+usbTask,0x407724B0,0x00772524,0100d0e5,ldrb,"r0, [r0, #1]"
+usbTask,0x407724B4,0x00772528,030050e3,cmp,"r0, #3"
+usbTask,0x407724B8,0x0077252C,4a00001a,bne,#0x407725e8
+usbTask,0x407724BC,0x00772530,6310a0e3,mov,"r1, #0x63"
+usbTask,0x407724C0,0x00772534,18029fe5,ldr,"r0, [pc, #0x218]"
+usbTask,0x407724C4,0x00772538,080090e5,ldr,"r0, [r0, #8]"
+usbTask,0x407724C8,0x0077253C,9c63f8eb,bl,#0x4058b340
+usbTask,0x407724CC,0x00772540,0040b0e1,movs,"r4, r0"
+usbTask,0x407724D0,0x00772544,000054e3,cmp,"r4, #0"
+usbTask,0x407724D4,0x00772548,dfffff0a,beq,#0x40772458
+usbTask,0x407724D8,0x0077254C,0100a0e3,mov,"r0, #1"
+usbTask,0x407724DC,0x00772550,0c129fe5,ldr,"r1, [pc, #0x20c]"
+usbTask,0x407724E0,0x00772554,0000c1e5,strb,"r0, [r1]"
+usbTask,0x407724E4,0x00772558,0100a0e3,mov,"r0, #1"
+usbTask,0x407724E8,0x0077255C,04129fe5,ldr,"r1, [pc, #0x204]"
+usbTask,0x407724EC,0x00772560,2100c1e5,strb,"r0, [r1, #0x21]"
+SaveFileTask,0x40576AE0,0x00576B54,10402de9,push,"{r4, lr}"
+SaveFileTask,0x40576AE4,0x00576B58,0000a0e3,mov,"r0, #0"
+SaveFileTask,0x40576AE8,0x00576B5C,180000ea,b,#0x40576b50
+SaveFileTask,0x40576AEC,0x00576B60,0210a0e3,mov,"r1, #2"
+SaveFileTask,0x40576AF0,0x00576B64,4400a0e3,mov,"r0, #0x44"
+SaveFileTask,0x40576AF4,0x00576B68,027affeb,bl,#0x40555304
+SaveFileTask,0x40576AF8,0x00576B6C,0100a0e3,mov,"r0, #1"
+SaveFileTask,0x40576AFC,0x00576B70,141d9fe5,ldr,"r1, [pc, #0xd14]"
+SaveFileTask,0x40576B00,0x00576B74,0000c1e5,strb,"r0, [r1]"
+SaveFileTask,0x40576B04,0x00576B78,0448a0e1,lsl,"r4, r4, #0x10"
+SaveFileTask,0x40576B08,0x00576B7C,2448b0e1,lsrs,"r4, r4, #0x10"
+SaveFileTask,0x40576B0C,0x00576B80,0800a0e3,mov,"r0, #8"
+SaveFileTask,0x40576B10,0x00576B84,e00c80e3,orr,"r0, r0, #224, #24"
+SaveFileTask,0x40576B14,0x00576B88,040010e0,ands,"r0, r0, r4"
+SaveFileTask,0x40576B18,0x00576B8C,0810a0e3,mov,"r1, #8"
+SaveFileTask,0x40576B1C,0x00576B90,e01c81e3,orr,"r1, r1, #224, #24"
+SaveFileTask,0x40576B20,0x00576B94,010050e1,cmp,"r0, r1"
+SaveFileTask,0x40576B24,0x00576B98,0900001a,bne,#0x40576b50
+SaveFileTask,0x40576B28,0x00576B9C,d3ffffeb,bl,#0x40576a7c
+SaveFileTask,0x40576B2C,0x00576BA0,e80c9fe5,ldr,"r0, [pc, #0xce8]"
+SaveFileTask,0x40576B30,0x00576BA4,0000d0e5,ldrb,"r0, [r0]"
+SaveFileTask,0x40576B34,0x00576BA8,000050e3,cmp,"r0, #0"
+SaveFileTask,0x40576B38,0x00576BAC,0400000a,beq,#0x40576b50
+SaveFileTask,0x40576B3C,0x00576BB0,c0009fe5,ldr,"r0, [pc, #0xc0]"
+SaveFileTask,0x40576B40,0x00576BB4,0000d0e5,ldrb,"r0, [r0]"
+SaveFileTask,0x40576B44,0x00576BB8,000050e3,cmp,"r0, #0"
+SaveFileTask,0x40576B48,0x00576BBC,0000000a,beq,#0x40576b50
+SaveFileTask,0x40576B4C,0x00576BC0,7bfdffeb,bl,#0x40576140
+SaveFileTask,0x40576B50,0x00576BC4,c80c9fe5,ldr,"r0, [pc, #0xcc8]"
+SaveFileTask,0x40576B54,0x00576BC8,8bf200eb,bl,#0x405b3588
+SaveFileTask,0x40576B58,0x00576BCC,c40c9fe5,ldr,"r0, [pc, #0xcc4]"
+SaveFileTask,0x40576B5C,0x00576BD0,b040d0e1,ldrh,"r4, [r0]"
+SaveFileTask,0x40576B60,0x00576BD4,0000a0e3,mov,"r0, #0"
+SaveFileTask,0x40576B64,0x00576BD8,b81c9fe5,ldr,"r1, [pc, #0xcb8]"
+SaveFileTask,0x40576B68,0x00576BDC,b000c1e1,strh,"r0, [r1]"
+SaveFileTask,0x40576B6C,0x00576BE0,b40c9fe5,ldr,"r0, [pc, #0xcb4]"
+SaveFileTask,0x40576B70,0x00576BE4,0b00d0e5,ldrb,"r0, [r0, #0xb]"
+SaveFileTask,0x40576B74,0x00576BE8,010050e3,cmp,"r0, #1"
+SaveFileTask,0x40576B78,0x00576BEC,0000001a,bne,#0x40576b80
+SaveFileTask,0x40576B7C,0x00576BF0,0d0200eb,bl,#0x405773b8
+SaveFileTask,0x40576B80,0x00576BF4,0400b0e1,movs,"r0, r4"
+SaveFileTask,0x40576B84,0x00576BF8,0008a0e1,lsl,"r0, r0, #0x10"
+SaveFileTask,0x40576B88,0x00576BFC,2008b0e1,lsrs,"r0, r0, #0x10"
+SaveFileTask,0x40576B8C,0x00576C00,0410a0e3,mov,"r1, #4"
+SaveFileTask,0x40576B90,0x00576C04,e01c81e3,orr,"r1, r1, #224, #24"
+SaveFileTask,0x40576B94,0x00576C08,000011e0,ands,"r0, r1, r0"
+SaveFileTask,0x40576B98,0x00576C0C,0410a0e3,mov,"r1, #4"
+SaveFileTask,0x40576B9C,0x00576C10,e01c81e3,orr,"r1, r1, #224, #24"
+SaveFileTask,0x40576BA0,0x00576C14,010050e1,cmp,"r0, r1"
+SaveFileTask,0x40576BA4,0x00576C18,d6ffff1a,bne,#0x40576b04
+SaveFileTask,0x40576BA8,0x00576C1C,680c9fe5,ldr,"r0, [pc, #0xc68]"
+SaveFileTask,0x40576BAC,0x00576C20,0000d0e5,ldrb,"r0, [r0]"
+SaveFileTask,0x40576BB0,0x00576C24,000050e3,cmp,"r0, #0"
+SaveFileTask,0x40576BB4,0x00576C28,d2ffff0a,beq,#0x40576b04
+SaveFileTask,0x40576BB8,0x00576C2C,0000a0e3,mov,"r0, #0"
+SaveFileTask,0x40576BBC,0x00576C30,541c9fe5,ldr,"r1, [pc, #0xc54]"
+SaveFileTask,0x40576BC0,0x00576C34,0000c1e5,strb,"r0, [r1]"
+SaveFileTask,0x40576BC4,0x00576C38,600c9fe5,ldr,"r0, [pc, #0xc60]"
+SaveFileTask,0x40576BC8,0x00576C3C,0000d0e5,ldrb,"r0, [r0]"
+SaveFileTask,0x40576BCC,0x00576C40,000050e3,cmp,"r0, #0"
+SaveFileTask,0x40576BD0,0x00576C44,c5ffff0a,beq,#0x40576aec
+SaveFileTask,0x40576BD4,0x00576C48,b17cffeb,bl,#0x40555ea0
+SaveFileTask,0x40576BD8,0x00576C4C,0e0000eb,bl,#0x40576c18
+SaveFileTask,0x40576BDC,0x00576C50,000050e3,cmp,"r0, #0"

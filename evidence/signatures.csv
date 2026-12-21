@@ -1,0 +1,11 @@
+signature,bytes,count,first_100_offsets
+ELF,7f454c46,0,
+ZIP,504b0304,0,
+gzip_deflate,1f8b08,0,
+Xilinx_sync_BE,aa995566,0,
+Xilinx_sync_LE,665599aa,0,
+UBI,55424923,0,
+SquashFS_LE,68737173,0,
+PNG,89504e470d0a1a0a,0,
+JPEG_APP0,ffd8ffe0,0,
+JPEG_APP1,ffd8ffe1,1,0x0081CD73

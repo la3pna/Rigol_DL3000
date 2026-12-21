@@ -1,0 +1,10 @@
+Reproduction test: OK
+Original ZIP SHA256 unchanged.
+Re-analysis generated identical evidence CSV and hash files.
+433 SCPI tree nodes reachable exactly once; 351 handler IDs contiguous/unique.
+9 task templates plus zero terminator.
+1106 SCPI direct call candidates.
+241 MMIO literal candidates.
+Python scripts syntax-compiled successfully.
+Ghidra label importer NOT executed in Ghidra.
+No instrument accessed; no firmware flashed or changed.

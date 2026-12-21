@@ -1,0 +1,43 @@
+ram,label,comment
+0x4079EEB4,startup_dispatch_thumb,Relative scatter descriptors
+0x40421080,startup_zero_thumb,Zero-init routine
+0x407799F0,startup_expand_thumb,Compressed RAM initializer
+0x407A0C10,startup_descriptors,Zero and compressed descriptors
+0x40818E60,compressed_init_main,96858 bytes
+0x408308BA,compressed_init_small,3 bytes
+0x40A01900,initialized_ram_main,192624 bytes
+0x40CCA000,initialized_ram_small,4 bytes
+0x40A02A88,crc8_poly31_table,All 256 entries validated
+0x40A2FBA4,web_resource_descriptor_table,30 records
+0x40A3069C,mqx_init_record,12 words
+0x405B1CE4,ssp0_init,MMIO init
+0x405B1DE8,ssp0_rx,MMIO receive
+0x405B1EC8,ssp0_tx,MMIO send
+0x405B1FC0,serial_crc8,Init FF poly31
+0x4056C434,serial_handshake,Special single-byte request
+0x4056C4B4,serial_opcode00_query,Version-related
+0x4056C5EC,serial_opcode01_query,Version-related
+0x4056C7BC,serial_opcode04,Multi-parameter request
+0x4056F094,serial_opcode07_read,2N+1 response
+0x4056F1B8,serial_opcode08_read_measurement,8N+1 response
+0x4056F3D8,serial_opcode0A_read_diag,46 byte response
+0x40A30C94,serial_tx_buffer,TX
+0x40A32C08,serial_rx_buffer,RX
+0x40CC9F8F,serial_length_shadow,Byte length
+0x40586808,measurement_process_dispatch,Called in task main loop
+0x405C974C,measurement_batch20,20 samples per channel
+0x405CA65C,measurement_single,One sample per channel
+0x4056E6A4,measurement_prescale,Scale magnitude
+0x4059119C,calibration_index_lookup,Float threshold search
+0x40A34B7C,measurement_cache,SCPI readback
+0x40A34BE0,waveform_buffer,400 entries observed
+0x40A37B2C,calibration_base,Runtime data
+0x40A38860,battery_cache,Charge energy time
+0x405C9408,diagnostic_acquire,Acquire and process opcode0A
+0x40587B2C,diagnostic_decode,Decode and check channels
+0x40A388E0,diagnostic_float_values,12 channels
+0x40A38914,diagnostic_flags,Selftest status
+0x4053A574,scpi_selftest_format,Named status values
+0x4070CEAC,web_network_settings_callback,Resource record callback
+0x4070C904,web_network_status_callback,Resource record callback
+0x4070C3F4,web_welcome_callback,Resource record callback

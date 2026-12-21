@@ -1,0 +1,8 @@
+Independent metadata rerun: six generated files match byte-for-byte.
+Input SHA verified. Decoder consumed exact declared lengths for 2 segments.
+CRC 256/256 entries match; check 0xF7.
+30 resource hashes match extracted byte ranges; 15 JPEGs decoded in Pillow.
+2 XML/XSD-named resources not accepted as well-formed by ElementTree (may be templates/encoding).
+154 serial send sites / 153 linked receive sites / 58 opcode candidates / 78 sending-function candidates.
+18 direct ARM BL anchors verified from instruction bytes in verified_calls.csv.
+Ghidra import and instrument not tested.

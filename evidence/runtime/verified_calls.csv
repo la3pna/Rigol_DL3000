@@ -1,0 +1,19 @@
+call_site_ram,target_ram,instruction_bytes,interpretation
+0x40772D24,0x405B1CE4,eefbf8eb,FuncProcTask initializes SSP0
+0x40772D28,0x4056C434,c1e5f7eb,FuncProcTask handshake
+0x40772FD8,0x40586808,0a4ef8eb,FuncProcTask loop
+0x40586928,0x405C974C,870b01eb,Batch acquisition
+0x4058699C,0x405CA65C,2e0f01eb,Single acquisition
+0x405CA9A8,0x4056BA80,3484feeb,Power multiplication
+0x405CAA04,0x4056BF78,5b85feeb,Resistance division
+0x4053BFEC,0x40563E68,9d9f00eb,Current path
+0x40563F6C,0x4056C7BC,122200eb,Current path to serial
+0x40540328,0x40560254,c97f00eb,Voltage path
+0x40560464,0x4056C98C,483100eb,Voltage path to serial
+0x4054184C,0x40560A18,717c00eb,Power path
+0x40541850,0x40560A4C,7d7c00eb,Power path
+0x405C978C,0x4056F1B8,8996feeb,Batch measure opcode08
+0x405CA670,0x4056F1B8,d092feeb,Single measure opcode08
+0x405C9464,0x4056F3D8,db97feeb,Diagnostic opcode0A
+0x405C9470,0x40587B2C,adf9feeb,Diagnostic decoder
+0x40540EE0,0x40560788,287e00eb,Resistance path

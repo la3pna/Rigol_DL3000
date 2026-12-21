@@ -1,0 +1,6 @@
+Table RAM: 0x40A02A88
+All 256 entries match non-reflected poly 0x31.
+Init: 0xFF (ARM 0x405B1FC8)
+Xorout: 0, no reflection
+Check 123456789: 0xF7
+Table SHA256: f70e2cc6c72bf6dbca825180cdec51761f0cc624ed35a5525f6398c6893a6f4c
