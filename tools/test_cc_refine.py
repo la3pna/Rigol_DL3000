@@ -26,6 +26,14 @@ class Refinement(unittest.TestCase):
                          samples=[dict(range_A=60, set_point=x, values={cc.lan.CODES[1]: [x, 0]})
                                   for x in (0, 30, 60)])
 
+    def test_neighbors(self):
+        from cc_refine import neighbors
+        self.assertEqual(neighbors({175}, {175, 174}),
+                         {155, 165, 170, 173, 176, 177, 180, 185, 195})
+        levels = neighbors({1, 59999, 100, 200, 300, 400, 500, 600}, {101})
+        self.assertLessEqual(len(levels), 10)
+        self.assertTrue(all(0 < x < 60000 and x != 101 for x in levels))
+
     def test_batch(self):
         self.assertEqual(plan(self.data, False), [(60, x) for x in (0, 15, 45, 60, 0)])
 

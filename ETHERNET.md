@@ -292,3 +292,9 @@ For y = trunc(m I + c), use K = 65535 / 63.37877, a = K / m and b = −c / m in 
 The 35-point run completed with all input and transient checks at zero. The seven-piece fit matched 24 of 32 new codes exactly. The remaining eight differed by one count each. Fitting all 138 distinct 60 A levels requires eight independent pieces under exact truncation, with 402597 minimum partitions. The new candidate reproduces all 138 codes even when rounding inputs, coefficients, subtraction and division to binary32. This does not verify extrapolation.
 
 Omitting any one of 0.175, 13.75, 23.75, 32.5 or 50 A reduces the minimum to seven pieces. This identifies influential observations, without establishing errors. The fit tool now reports this sensitivity and binary32 replay errors. The refinement planner reserves up to eight of the 32 interior slots for such repeats. For this file it schedules five interior repeats, 27 new points and three endpoint checks. Use the latest complete capture with the same input-off precautions. A different code at a repeated level blocks the next deterministic fit.
+
+### Fourth refinement and local sampling
+
+All five interior repeats matched earlier codes (175 mA → 181, 13.75 A → 14230, 23.75 A → 24582, 32.5 A → 33643, 50 A → 51773). The previous candidate predicted 21 of 27 unseen codes exactly. All six misses were one count. The new fit reproduces all 165 distinct 60 A levels including the binary32 check. The minimum remains eight pieces with 207441 possible partitions.
+
+Only removing 175 mA reduces the minimum piece count. This does not identify a firmware threshold. The planner now reserves up to ten interior slots to probe unmeasured neighbors of influential levels at offsets of 1, 2, 5, 10 and 20 mA. For this capture the next batch contains 31 new levels, a 175 mA repeat and three endpoint checks. Disconnect the source and leave the input off before running the sweep.

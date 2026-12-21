@@ -56,6 +56,21 @@ def pivotal_levels(points, count):
             if len(list(segments(points[:i] + points[i+1:]))) < count]
 
 
+def neighbors(anchors, known):
+    """Probe both sides of influential levels on the 1 mA grid."""
+    result = set()
+    for step in (1, 2, 5, 10, 20):
+        for x in sorted(anchors):
+            pair = {x - step, x + step}
+            if min(pair) > 0 and max(pair) < 60000:
+                if len(result | (pair - known)) > 10:
+                    continue
+                result.update(pair - known)
+                if len(result) >= 10:
+                    return result
+    return result
+
+
 def plan(data, verbose=True):
     if not data.get('complete') or not data.get('identity'):
         raise ValueError('A complete identified DL3031A sweep is required')
@@ -88,6 +103,7 @@ def plan(data, verbose=True):
     selected = set(sorted(selected)[:8])
     if verbose:
         print('Repeat influential levels (mA):', sorted(selected))
+    selected.update(neighbors(selected, set(codes)))
     for a, b in sorted(all_gaps, key=lambda g: (g not in gaps, g[0]-g[1])):
         if b-a >= 2:
             selected.add((a+b)//2)
