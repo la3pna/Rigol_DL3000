@@ -77,7 +77,7 @@ Run the following from the repository root, substituting the instrument address.
 python tools/read_cal_lan.py 192.168.1.50 --flags
 ```
 
-The reader first performs the three basic queries. It appends four queries when --flags is supplied, after any optional point and diagnostic requests. Default timestamped filenames avoid overwriting previous captures. Hardware validation of these four additional queries is pending.
+The reader first performs the three basic queries. It appends four queries when --flags is supplied, after any optional point and diagnostic requests. Default timestamped filenames avoid overwriting previous captures. A DL3031A running 00.01.05.00.01 answered all 28 queries with --points --diagnostics --flags. Each of the four CAL:VAL? queries returned 0. This confirms the query syntax and the zero response on one unit. The 1 response remains untested.
 
 | Query | Byte offset from 0x40C0A154 |
 |---|---|
@@ -87,3 +87,9 @@ The reader first performs the three basic queries. It appends four queries when 
 | CAL:VAL? CV,ADC | 0x06 |
 
 Wrapper 0x40533BF8 passes two arguments to 0x40546918. Mode and converter strings occur at 0x40546CC0, 0x40546D44, 0x40546CC4 and 0x40546CC8. The handler returns 1 when the corresponding byte equals 1, otherwise 0. Session initialization also writes these flags. Neither value establishes the validity of stored calibration or the accuracy of the instrument. No calibration session is started by this reader.
+
+## Repeatability of the readout
+
+The 24 replies shared by two captures taken about 13 minutes apart matched exactly after line-ending and whitespace removal. This includes the full diagnostic string, down to six decimal places on both temperatures. Treat CAL:DATA:GET? as a cached snapshot with unknown sample age. Repeating it does not establish thermal stability. Firmware handler 0x40546B78 reads the cache without requesting a conversion.
+
+The four zero session flags can coexist with a non-default offset word. The test provides no basis for inferring loss of calibration or for initiating recalibration. No device identifiers or raw captures are included.
