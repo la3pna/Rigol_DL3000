@@ -26,6 +26,10 @@ class Handler(socketserver.StreamRequestHandler):
                 reply = '22.25,23.50'
             if line.startswith(b':CAL:VAL? '):
                 reply = '1'
+            if line.strip() == b':CAL:ADC:RANG? C':
+                reply = 'LOW'
+            if line.strip() == b':CAL:ADC:RANG? V':
+                reply = 'HIGH'
             self.wfile.write(reply.encode()+b'\n')
 
 
@@ -67,6 +71,13 @@ class Test(unittest.TestCase):
         self.assertEqual(r['temperature_samples'][0]['runtime_C'],[22.25,23.5])
         self.assertEqual(r['temperature_samples'][1]['diagnostic_C'],[1,1])
         self.assertRaises(ValueError,lan.parse,lan.TEMP,'20.5')
+
+    def test_ranges(self):
+        r = lan.capture(*self.s.server_address,2,self.path,ranges=True)
+        self.assertEqual(r['adc_range_bytes'], {'0xCEA':1,'0xCEB':0})
+        self.assertEqual(r['inferred_range_code'], 2)
+        self.assertEqual(len(self.s.commands),5)
+        self.assertRaises(ValueError,lan.parse,lan.RANGES[0],'AUTO')
 
     def test_identity(self):
         self.s.identity = 'OTHER,MODEL,TEST,1'

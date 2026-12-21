@@ -1,4 +1,8 @@
 # Analysis history
+## Revision 8 – 2026-12-21
+
+- Traced calibration file I/O into UFFS and added optional ADC range queries.
+
 ## Revision 7 – 2026-12-21
 
 - Traced startup diagnostics and runtime temperature caches. Added optional paired temperature sampling to the LAN reader.

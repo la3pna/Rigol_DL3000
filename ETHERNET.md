@@ -51,7 +51,7 @@ CAL:DATA:GET? formats twelve %f values at 0x40546CB0 using format 0x407A04D8. Th
 
 ## Validation scope
 
-Six local tests cover successful extended capture, refusal to overwrite, wrong instrument identity, inconsistent offsets, malformed fields and nonfinite values. The simulator validates client behavior. Actual query availability, field freshness, transport framing and persistence still require instrument confirmation.
+Seven local tests cover successful extended capture, refusal to overwrite, wrong instrument identity, inconsistent offsets, malformed fields and nonfinite values. The simulator validates client behavior. Actual query availability, field freshness, transport framing and persistence still require instrument confirmation.
 
 ## Hardware confirmation and offset selection
 
@@ -119,3 +119,22 @@ A scan of aligned ARM direct calls in 0x4052B000 through 0x407A0FFC found one ca
 Over 58.596 seconds, all 30 diagnostic temperature pairs were identical while both runtime channels changed. Runtime channel 1 occupied five distinct levels and channel 2 occupied seven. Both ended four code steps above their respective starting values. The capture establishes different update histories. It cannot determine the internal refresh period, sensor location or absolute accuracy.
 
 For each runtime reading T, reconstruct the nearest candidate code with round((T + 50) * 65535 / 500). Converting each candidate back with float32(code * 500 / 65535 - 50) and formatting to six decimals reproduced all 60 reported values. The implied code spacing is about 0.0076295 °C. This checks consistency with the firmware scaling model. Physical ADC resolution and sensor accuracy require independent evidence.
+
+## Calibration ADC range bytes
+
+Run from the repository root with your instrument address.
+
+```sh
+python tools/read_cal_lan.py 192.168.1.50 --ranges
+```
+
+This adds two read-only queries after the normal offset checks. When combined with thermal sampling the range queries run first. Physical verification is pending. The new fields are independent of the two-word --compare check.
+
+| Query | Active record offset | RAM | Handler load |
+|---|---|---|---|
+| CAL:ADC:RANG? C | 0xCEA | 0x40A38816 | 0x40546700 |
+| CAL:ADC:RANG? V | 0xCEB | 0x40A38817 | 0x4054675C |
+
+SCPI ID 223 passes one argument at 0x40533950 to 0x405466CC. The strings at 0x4054690C, 0x40546910 and 0x40546914 are C, LOW and V. HIGH is at 0x40818988. The handler reports LOW for byte 1 and HIGH for byte 0. Other values can return without formatting a reply. A timeout alone cannot establish the cause.
+
+The JSON field adc_range_bytes reconstructs the two bytes from the replies. The inferred_range_code field models (C << 1) OR V, observed at 0x4056FB0C–0x4056FB20 before the call to 0x4056DA04 (opcode 3D). This separate configuration path is never invoked by the reader. These are calibration range selections. Their relationship to the active measurement range during automatic operation remains unverified. See [storage analysis](STORAGE.md).

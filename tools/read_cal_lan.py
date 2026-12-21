@@ -14,6 +14,7 @@ ID = '*IDN?'
 PAIR = ':CAL:BIAS:CCOF?'
 SINGLE = ':CAL:OFFS?'
 DIAG = ':CAL:DATA:GET?'
+RANGES = (':CAL:ADC:RANG? C', ':CAL:ADC:RANG? V')
 TEMP = ':DEB:TEMP?'
 FLAGS = tuple(f':CAL:VAL? {mode},{unit}' for mode in ('CC','CV') for unit in ('DAC','ADC'))
 POINTS = tuple(f':CAL:{unit}? {mode},{axis},{i}'
@@ -28,6 +29,10 @@ def parse(query, reply):
                 fields[1].strip() not in ('DL3021','DL3021A','DL3031','DL3031A')):
             raise ValueError('Unexpected instrument identity')
         return reply
+    if query in RANGES:
+        if reply.upper() not in ('LOW', 'HIGH'):
+            raise ValueError('Expected LOW or HIGH for calibration ADC range')
+        return reply.upper()
     if query in FLAGS:
         if reply not in ('0','1'):
             raise ValueError('Expected a binary session flag')
@@ -47,7 +52,7 @@ def parse(query, reply):
     return result if count > 1 else result[0]
 
 
-def capture(host, port, timeout, output, points=False, diagnostics=False, local=None, flags=False, thermal=0, interval=2.0):
+def capture(host, port, timeout, output, points=False, diagnostics=False, local=None, flags=False, thermal=0, interval=2.0, ranges=False):
     expect = list(calibration(local.read_bytes())['tail_u16']) if local else None
     commands = [ID, PAIR, SINGLE]
     if points:
@@ -56,6 +61,8 @@ def capture(host, port, timeout, output, points=False, diagnostics=False, local=
         commands.append(DIAG)
     if flags:
         commands.extend(FLAGS)
+    if ranges:
+        commands.extend(RANGES)
     if thermal:
         commands.extend([DIAG, TEMP] * thermal)
     report = dict(utc=datetime.now(timezone.utc).isoformat(), host=host, port=port,
@@ -88,6 +95,10 @@ def capture(host, port, timeout, output, points=False, diagnostics=False, local=
                         report['local_tail_matches'] = values[PAIR] == expect
                     if query == SINGLE and values[SINGLE] != values[PAIR][0]:
                         raise ValueError('Offset readings disagree')
+            if ranges:
+                current, voltage = (int(values[q] == 'LOW') for q in RANGES)
+                report['adc_range_bytes'] = {'0xCEA': current, '0xCEB': voltage}
+                report['inferred_range_code'] = (current << 1) | voltage
             del report['pending']
             report['complete'] = True
         except (ValueError, OSError) as exc:
@@ -106,23 +117,26 @@ def main():
     p.add_argument('--timeout', type=float, default=4)
     p.add_argument('--points', action='store_true', help='Include 20 working values')
     p.add_argument('--diagnostics', action='store_true', help='Include cached diagnostic fields')
-    p.add_argument('--flags', action='store_true', help='Read four calibration session flags last')
+    p.add_argument('--flags', action='store_true', help='Read four calibration session flags')
     p.add_argument('--compare', type=Path, help='Compare two words with a local CRC-checked CalData file')
     p.add_argument('-o','--output', type=Path, default=Path(datetime.now(timezone.utc).strftime('dl3000_%Y%m%dT%H%M%S%fZ.json')))
     p.add_argument('--thermal', type=int, default=0, metavar='N',
                    help='Read N pairs of diagnostic and runtime temperatures (1..600)')
     p.add_argument('--interval', type=float, default=2, help='Seconds between pairs (default 2)')
+    p.add_argument('--ranges', action='store_true', help='Read calibration ADC range fields for C and V')
     a = p.parse_args()
     if not 0 <= a.thermal <= 600 or not 0.1 <= a.interval <= 300:
         p.error('Invalid sample count or interval')
     if not 1 <= a.port <= 65535 or not 0 < a.timeout <= 300:
         p.error('Invalid port or timeout')
     try:
-        r = capture(a.host,a.port,a.timeout,a.output,a.points,a.diagnostics,a.compare,a.flags,a.thermal,a.interval)
+        r = capture(a.host,a.port,a.timeout,a.output,a.points,a.diagnostics,a.compare,a.flags,a.thermal,a.interval,a.ranges)
     except (ValueError,OSError) as e:
         sys.exit(f'Capture failed: {e}. Output path: {a.output}')
     print('Partial calibration snapshot:', a.output)
     print('Offsets 0xCFE and 0xD00:', *r['values'][PAIR])
+    if a.ranges:
+        print('Calibration ADC ranges (C, V):', *(r['values'][q] for q in RANGES))
     if a.compare:
         print('Both words match local file:', r['local_tail_matches'])
         if not r['local_tail_matches']:
