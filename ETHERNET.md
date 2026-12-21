@@ -128,7 +128,7 @@ Run from the repository root with your instrument address.
 python tools/read_cal_lan.py 192.168.1.50 --ranges
 ```
 
-This adds two read-only queries after the normal offset checks. When combined with thermal sampling the range queries run first. Physical verification is pending. The new fields are independent of the two-word --compare check.
+This adds two read-only queries after the normal offset checks. When combined with thermal sampling the range queries run first. A DL3031A running 00.01.05.00.01 completed all 30 queries with --points --diagnostics --flags --ranges. Both range queries returned HIGH. The 28 shared replies matched the earlier capture. LOW remains untested on hardware. The new fields are independent of the two-word --compare check.
 
 | Query | Active record offset | RAM | Handler load |
 |---|---|---|---|
@@ -137,4 +137,4 @@ This adds two read-only queries after the normal offset checks. When combined wi
 
 SCPI ID 223 passes one argument at 0x40533950 to 0x405466CC. The strings at 0x4054690C, 0x40546910 and 0x40546914 are C, LOW and V. HIGH is at 0x40818988. The handler reports LOW for byte 1 and HIGH for byte 0. Other values can return without formatting a reply. A timeout alone cannot establish the cause.
 
-The JSON field adc_range_bytes reconstructs the two bytes from the replies. The inferred_range_code field models (C << 1) OR V, observed at 0x4056FB0C–0x4056FB20 before the call to 0x4056DA04 (opcode 3D). This separate configuration path is never invoked by the reader. These are calibration range selections. Their relationship to the active measurement range during automatic operation remains unverified. See [storage analysis](STORAGE.md).
+The observed HIGH/HIGH pair decodes to two zero bytes and inferred code 0. This is a prediction from the ARM code, without a physical SPI capture or persistent file comparison. The JSON field adc_range_bytes reconstructs the two bytes from the replies. The inferred_range_code field models (C << 1) OR V, observed at 0x4056FB0C–0x4056FB20 before the call to 0x4056DA04 (opcode 3D). This separate configuration path is never invoked by the reader. These are calibration range selections. Their relationship to the active measurement range during automatic operation remains unverified. See [storage analysis](STORAGE.md).
