@@ -192,6 +192,22 @@ python tools/sweep_cc.py 192.168.1.50 --delay 3
 
 The script sets 0, 1 and 5 A on the 6 A range, then 1 and 5 A on the 60 A range. It waits three seconds by default after each write, including the zero level before range changes. It checks input state, mode, range and level and records ADC/DAC codes, offsets, calibration selectors and SCPI traffic in one timestamped JSON file. It never enables the input or writes calibration data.
 
-On success the original range is restored with the level left at zero. On interruption or unexpected replies the script stops sending commands. Check settings before enabling the input, as the last programmed level may remain active. The first hardware run stopped before any writes because the initial guard expected FIX. The revised sequence has been tested in simulation.
+On success the original range is restored with the level left at zero. On interruption or unexpected replies the script stops sending commands. Check settings before enabling the input, as the last programmed level may remain active. The first hardware run stopped before any writes because the initial guard expected FIX. The revised sequence completed all five points on a DL3031A after the TCP reader was corrected to recognize queries with arguments.
 
 In v1.05 the handler at 0x4053BC68 reports LIST for state 7 and BATT for 8. The default instruction at 0x4053BCB0 references WAV at 0x4053BCCC (ARM PC + 0x14), skipping FIX at 0x4053BCC8. WAV alone cannot establish the operating function. On WAV the script explicitly selects CC with `:SOUR:FUNC CURR` after checking input and transient status, then checks both again and verifies `:SOUR:FUNC?`. The previous function is not restored. The original range means the CC range after function selection.
+
+### DL3031A input-off sweep results
+
+All input and transient checks returned 0. The instrument reported CC and WAV throughout the checks. The script waited three seconds after each write and verified the final 6 A range and 0 A setpoint.
+
+| Range (A) | Setpoint (A) | Current ADC | Voltage ADC | Current DAC | Voltage DAC |
+|---:|---:|---:|---:|---:|---:|
+| 6 | 0 | 130086 | 99391 | 1 | 0 |
+| 6 | 1 | 130074 | 99391 | 1035 | 0 |
+| 6 | 5 | 130050 | 99391 | 5175 | 0 |
+| 60 | 1 | 130078 | 99390 | 1035 | 0 |
+| 60 | 5 | 130076 | 99390 | 5175 | 0 |
+
+The cached current DAC code follows the programmed setpoint even with input disabled. Both ranges gave (5175 − 1035) / (5 − 1) = 1035 counts per programmed ampere between these points. At zero the observed code was 1, one count above the extrapolated line. More low-level points are needed to distinguish rounding, offset and a minimum code. Equal cached codes do not establish identical analog gain or current accuracy.
+
+The CC pair stayed at 32961 and 32898. Both calibration range replies stayed HIGH. The current ADC spanned 36 counts with one observation per point. A repeated sweep in alternating order would help separate time drift from setpoint effects.
