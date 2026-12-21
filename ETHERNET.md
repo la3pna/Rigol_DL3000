@@ -268,3 +268,21 @@ The 34 new samples brought the combined total to 110 observations, including 74 
 | 5 | 47.5–52.5 |
 
 Dropping any single distinct level still requires six pieces. As a sensitivity check, widening each truncation bin from [y, y+1) to [y−0.05, y+1.05) allows five pieces. This is a hypothetical model tolerance, not a measured uncertainty. Do not infer six active firmware entries from this count. Using the new completed JSON with `--refine` plans 32 additional levels and three repeats.
+
+### Second refinement and candidate coefficients
+
+Run `python tools/fit_cc.py capture.json` offline with the latest refinement log. The script uses only the 60 A range. It fits earlier samples separately, evaluates previously unseen levels in the last batch, then refits all distinct levels. It never writes coefficients to the instrument.
+
+The second batch completed 35 points. The earlier 74-level fit predicted 24 of 32 unseen codes exactly. Each of the other eight missed by one count. The combined 106 levels require at least seven independent affine pieces under exact truncation, with 2464 possible minimum partitions. The following candidate uses longest feasible prefixes, midpoint slopes and midpoint intercepts within the feasible intervals. It switches at the midpoint of each unsampled gap between pieces.
+
+| Sample span (A) | a | b (mA) |
+|---|---:|---:|
+| 0–0.075 | 1.001675556 | −0.983855 |
+| 0.087–0.312 | 1.002304414 | −1.334653 |
+| 0.375–4.75 | 0.999320294 | −1.085495 |
+| 5–18.75 | 0.999063888 | −0.052099 |
+| 20–33.75 | 0.998636316 | 8.209123 |
+| 35–51.25 | 0.998055054 | 27.793865 |
+| 52.5–60 | 0.997270123 | 67.125653 |
+
+For y = trunc(m I + c), use K = 65535 / 63.37877, a = K / m and b = −c / m in amperes. The script prints b in amperes. Full precision coefficients reproduced 106/106 training codes. A separate binary32 check rounding the input, coefficients, difference and quotient before double precision scaling also matched all 106 codes. This tests replay only. Neither physical current accuracy nor the actual stored coefficients or thresholds follow from this fit.

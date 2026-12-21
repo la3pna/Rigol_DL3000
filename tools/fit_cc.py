@@ -1,0 +1,70 @@
+"""Offline candidate CC coefficients and last-batch validation. No device writes."""
+import argparse
+from fractions import Fraction as F
+import json
+from pathlib import Path
+
+from analyze_cc import segments
+
+SCALE = 65535 / F('63.37877')
+
+
+def levels(samples):
+    result = {}
+    for s in samples:
+        if s['range_A'] != 60:
+            continue
+        x = F(str(s['set_point']))
+        y = s['values'][':DEB:DAC:COD? BOTH'][0]
+        if result.setdefault(x, y) != y:
+            raise ValueError(f'Inconsistent DAC at {x} A')
+    return result
+
+
+def fit(data):
+    points = sorted(data.items())
+    model = []
+    for left, right, lo, hi in segments(points):
+        if lo is None or lo + hi <= 0:
+            raise ValueError('Cannot infer a positive slope for this segment')
+        m = (lo + hi) / 2
+        offsets = [y - m*x for x, y in points if left <= x <= right]
+        c = (max(offsets) + min(offsets) + 1) / 2
+        model.append((left, right, SCALE/m, -c/m))
+    return model
+
+
+def predict(model, x):
+    for i, (left, right, a, b) in enumerate(model):
+        if i == len(model)-1 or x <= (right + model[i+1][0])/2:
+            return int(SCALE * (x-b) / a)
+
+
+def analyze(d):
+    if not d['complete']:
+        raise ValueError('Incomplete capture')
+    prior = d.get('prior_samples', [])
+    old = levels(prior)
+    all_levels = levels(prior + d['samples'])
+    if not all_levels:
+        raise ValueError('No 60 A data')
+    if old:
+        previous = fit(old)
+        unseen = sorted(all_levels.keys() - old.keys())
+        errors = [(float(x), predict(previous, x)-all_levels[x]) for x in unseen]
+        misses = [(x, e) for x, e in errors if e]
+        print(f'New levels matched: {len(errors)-len(misses)}/{len(errors)}')
+        print('Misses (A, predicted minus observed):', misses)
+    model = fit(all_levels)
+    print('Candidate only: first A, last A, a, b (A)')
+    for row in model:
+        print(*(f'{float(v):.12g}' for v in row))
+    if any(predict(model, x) != y for x, y in all_levels.items()):
+        raise ValueError('Fit failed replay')
+    print('In-sample matches:', len(all_levels))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('capture', type=Path)
+    analyze(json.loads(parser.parse_args().capture.read_text(encoding='utf8')))
