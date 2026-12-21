@@ -8,6 +8,7 @@ import socket
 import time
 
 import read_cal_lan as lan
+from cc_refine import plan
 
 POINTS = [(6, 0), (6, 1), (6, 5), (60, 1), (60, 5)]
 # Use integer milliamps to avoid cumulative floating-point step errors.
@@ -37,7 +38,7 @@ def summarize(samples):
     return result
 
 
-def sweep(io, delay, report, detailed=False):
+def sweep(io, delay, report, detailed=False, prior=None):
     def guard(prepare=False):
         for q, expected in [(':SOUR:INP:STAT?', ('0', 'OFF')),
                             (':SOUR:TRAN:STAT?', ('0', 'OFF')),
@@ -64,6 +65,12 @@ def sweep(io, delay, report, detailed=False):
     if identity.split(',')[1].strip().upper() != 'DL3031A':
         raise ValueError('Expected DL3031A')
     report['identity'] = identity
+    points = DETAILED if detailed else POINTS
+    if prior is not None:
+        if prior.get('identity') != identity:
+            raise ValueError('Previous capture identity does not match the connected instrument')
+        points = plan(prior)
+        report['prior_samples'] = prior.get('prior_samples', []) + prior['samples']
     guard(prepare=True)
     original = float(io(RANGE+'?'))
     if original not in (6, 60):
@@ -71,7 +78,6 @@ def sweep(io, delay, report, detailed=False):
     report['initial_range_A'] = int(original)
     report['initial_level_A'] = io(LEVEL+'?')
     active = int(original)
-    points = DETAILED if detailed else POINTS
     report['planned_points'] = len(points)
     for index, (r, level) in enumerate(points, 1):
         print(f'[{index}/{len(points)}] Range {r} A, setpoint {level} A', flush=True)
@@ -110,13 +116,23 @@ def sweep(io, delay, report, detailed=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('host')
-    parser.add_argument('--detailed', action='store_true',
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument('--refine', type=Path, metavar='JSON',
+                         help='Refine a completed sweep up to 60 A. Disconnect the source first.')
+    profile.add_argument('--detailed', action='store_true',
                         help='Program up to 60 A with input OFF. Disconnect the source first.')
     parser.add_argument('--delay', type=float, default=3, help='Seconds after each change')
     parser.add_argument('--port', type=int, default=5555)
     args = parser.parse_args()
     if not math.isfinite(args.delay) or not 0.5 <= args.delay <= 300:
         parser.error('Delay must be 0.5 to 300 seconds')
+    prior = None
+    if args.refine:
+        try:
+            prior = json.loads(args.refine.read_text(encoding='utf8'))
+            plan(prior, verbose=False)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
+            parser.error(f'Invalid prior sweep: {exc}')
     path = Path(datetime.now(timezone.utc).strftime('cc_%Y%m%dT%H%M%S%fZ.json'))
     report = dict(complete=False, delay_s=args.delay, samples=[], traffic=[])
     print('Log:', path)
@@ -133,7 +149,7 @@ def main():
                             raise ValueError(f'Invalid reply to {command}')
                         event['reply'] = raw.decode('ascii').strip()
                         return event['reply']
-                sweep(io, args.delay, report, args.detailed)
+                sweep(io, args.delay, report, args.detailed, prior)
         except (OSError, ValueError, KeyboardInterrupt) as exc:
             report['error'] = str(exc) or 'Interrupted'
             raise SystemExit(f"Stopped: {report['error']}. Check range and level before enabling input.")

@@ -1,0 +1,85 @@
+"""Plan the next input-off batch using all minimum-piece partitions."""
+from fractions import Fraction
+
+
+def partitions(points):
+    """Return minimum piece count, number of optimal fits and possible cut indices."""
+    n = len(points)
+    # For each end, find the earliest feasible start. Removing left points
+    # preserves feasibility, so every later start is feasible too.
+    starts = []
+    # bounds[i] covers pairs starting at i up to the current end.
+    bounds = [None] * n
+    for end, (u, v) in enumerate(points):
+        low = high = None
+        first = end
+        for i in range(end - 1, -1, -1):
+            x, y = points[i]
+            lo = Fraction(v - y - 1, u - x)
+            hi = Fraction(v - y + 1, u - x)
+            if bounds[i] is not None:
+                a, b = bounds[i]
+                lo, hi = max(a, lo), min(b, hi)
+            bounds[i] = lo, hi
+            low = lo if low is None else max(low, lo)
+            high = hi if high is None else min(high, hi)
+            # An infeasible start stays infeasible as the end advances.
+            if low >= high:
+                break
+            first = i
+        starts.append(first)
+    cost, ways, parents = [0], [1], [[]]
+    for end, first in enumerate(starts, 1):
+        best = min(cost[first:end])
+        choices = [i for i in range(first, end) if cost[i] == best]
+        parents.append(choices)
+        ways.append(sum(ways[i] for i in choices))
+        cost.append(best + 1)
+    cuts = {}
+    todo = {n}
+    seen = set()
+    while todo:
+        end = todo.pop()
+        seen.add(end)
+        for i in parents[end]:
+            if i:
+                cuts.setdefault(cost[i], set()).add(i)
+                if i not in seen:
+                    todo.add(i)
+    return cost[n], ways[n], cuts
+
+
+def plan(data, verbose=True):
+    if not data.get('complete') or not data.get('identity'):
+        raise ValueError('A complete identified DL3031A sweep is required')
+    codes = {}
+    for s in data.get('prior_samples', []) + data['samples']:
+        if s['range_A'] != 60:
+            continue
+        ma = Fraction(str(s['set_point'])) * 1000
+        code = s['values'][':DEB:DAC:COD? BOTH'][0]
+        if ma.denominator != 1 or not 0 <= ma <= 60000 or type(code) is not int or not 0 <= code <= 65535:
+            raise ValueError('Invalid level or code')
+        if codes.setdefault(int(ma), code) != code:
+            raise ValueError(f'Conflicting DAC codes at {ma} mA')
+    if not {0, 60000}.issubset(codes):
+        raise ValueError('Run --detailed first to cover 0 and 60 A')
+    points = sorted(codes.items())
+    count, ways, cuts = partitions(points)
+    if verbose:
+        print(f'60 A: {len(points)} levels, {count} pieces, {ways} minimum partitions')
+    gaps = set()
+    for k, indices in sorted(cuts.items()):
+        intervals = [(points[i-1][0], points[i][0]) for i in sorted(indices)]
+        gaps.update(intervals)
+        if verbose:
+            print(f'Cut {k} candidate gaps (mA):', intervals)
+    # Prioritize possible boundaries, then check wide interiors for missed curvature.
+    all_gaps = [(a[0], b[0]) for a, b in zip(points, points[1:])]
+    selected = set()
+    for a, b in sorted(all_gaps, key=lambda g: (g not in gaps, g[0]-g[1])):
+        if b-a >= 2:
+            selected.add((a+b)//2)
+        if len(selected) == 32:
+            break
+    return [(60, x/1000) for x in [0, *sorted(selected), 60000, 0]]

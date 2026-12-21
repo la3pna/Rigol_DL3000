@@ -30,7 +30,7 @@ def analyze(data):
     if not data.get('complete') or not data['samples']:
         raise ValueError('Expected a completed sweep')
     groups = {}
-    for sample in data['samples']:
+    for sample in data.get('prior_samples', []) + data['samples']:
         x = Fraction(str(sample['set_point']))
         y = sample['values'][':DEB:DAC:COD? BOTH'][0]
         groups.setdefault(sample['range_A'], {}).setdefault(x, set()).add(y)
@@ -58,4 +58,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('capture', type=Path)
     args = parser.parse_args()
-    analyze(json.loads(args.capture.read_text(encoding='utf8')))
+    data = json.loads(args.capture.read_text(encoding='utf8'))
+    analyze(data)
+    from cc_refine import plan
+    try:
+        print('Next batch (range, setpoint):', plan(data))
+    except ValueError as exc:
+        print('Refinement unavailable:', exc)

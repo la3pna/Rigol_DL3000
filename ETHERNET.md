@@ -241,3 +241,16 @@ For exact decimal setpoints and independent affine segments followed by truncati
 | 55–60 | 1036.6073–1037.0000 |
 
 For code y at level x require y ≤ m x + c < y + 1. Eliminating c gives (Δy − 1)/Δx < m < (Δy + 1)/Δx for each ordered pair with increasing x. The tool intersects these intervals using rational arithmetic. Taking the longest feasible prefix minimizes the number of pieces because removing leading points from any later piece preserves feasibility. The model ignores intermediate floating-point rounding and allows jumps. It cannot determine how many firmware entries are active or uniquely recover their coefficients.
+
+### Adaptive refinement on the 60 A range
+
+First preview the plan offline. Replace capture.json with the completed detailed sweep file. Disconnect the source before running the second command and keep the input and transient function OFF. A failed run can leave a high programmed level. Verify zero before reconnecting.
+
+```sh
+python tools/analyze_cc.py capture.json
+python tools/sweep_cc.py 192.168.1.50 --refine capture.json
+```
+
+The planner uses only 60 A observations and compares the full instrument identity before changing settings. It bisects candidate transition gaps on a 1 mA grid, then fills wide gaps to look for curvature. It adds up to 32 new levels plus zero at both ends and a 60 A repeat. The new JSON keeps earlier samples in prior_samples separately from the current batch. Use the newest completed file for the next iteration. Conflicting codes at a repeated level block further deterministic refinement.
+
+For the original 43 distinct levels, dynamic programming found 74 minimum five-piece partitions. The four cuts span candidate gaps within 0.001–0.5 A, 10–20 A, 30–40 A and 45–55 A respectively. These bounds assume exactly five independent affine pieces and exact truncation. They do not locate the firmware thresholds. The first batch contains 31 new levels plus three checks. The planner adapts between batches. The refinement run has been simulated only.
