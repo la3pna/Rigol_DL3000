@@ -51,7 +51,7 @@ CAL:DATA:GET? formats twelve %f values at 0x40546CB0 using format 0x407A04D8. Th
 
 ## Validation scope
 
-Seven local tests cover successful extended capture, refusal to overwrite, wrong instrument identity, inconsistent offsets, malformed fields and nonfinite values. The simulator validates client behavior. Actual query availability, field freshness, transport framing and persistence still require instrument confirmation.
+Eight local tests cover successful extended capture, refusal to overwrite, wrong instrument identity, inconsistent offsets, malformed fields and nonfinite values. The simulator validates client behavior. Actual query availability, field freshness, transport framing and persistence still require instrument confirmation.
 
 ## Hardware confirmation and offset selection
 
@@ -138,3 +138,15 @@ This adds two read-only queries after the normal offset checks. When combined wi
 SCPI ID 223 passes one argument at 0x40533950 to 0x405466CC. The strings at 0x4054690C, 0x40546910 and 0x40546914 are C, LOW and V. HIGH is at 0x40818988. The handler reports LOW for byte 1 and HIGH for byte 0. Other values can return without formatting a reply. A timeout alone cannot establish the cause.
 
 The observed HIGH/HIGH pair decodes to two zero bytes and inferred code 0. This is a prediction from the ARM code, without a physical SPI capture or persistent file comparison. The JSON field adc_range_bytes reconstructs the two bytes from the replies. The inferred_range_code field models (C << 1) OR V, observed at 0x4056FB0C–0x4056FB20 before the call to 0x4056DA04 (opcode 3D). This separate configuration path is never invoked by the reader. These are calibration range selections. Their relationship to the active measurement range during automatic operation remains unverified. See [storage analysis](STORAGE.md).
+
+## Comparing the operating range with the calibration ranges
+
+Two 30-query captures from one DL3031A had identical replies. The operator reported a 6 A selection for the first and 60 A with the load off for the second. Both calibration range replies were HIGH. Neither capture included the normal range query. The two settings therefore come from operator observations. The calibration replies alone cannot identify the operating range.
+
+Use the new optional readout in steady CC mode. Replace the example host with the instrument address.
+
+```sh
+python tools/read_cal_lan.py 192.168.1.50 --ranges --operating-range
+```
+
+The extra query is :SOUR:CURR:RANG? (ID 71). The JSON values dictionary records the integer result separately from the calibration selections. The no-argument path at 0x4053C7EC loads the CC configuration byte at 0x40A35238. Depending on mode, the dispatcher can substitute transient configuration bytes at 0x40A35274, 0x40A35298 or 0x40A352B4. Formatting uses %d at 0x4053CB54. This option has loopback coverage only. It sends no range changes. See [the two offset paths](CALIBRATION.md#cc-range-and-offset-selection).

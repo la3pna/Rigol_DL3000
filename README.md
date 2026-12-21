@@ -1,6 +1,6 @@
 # Rigol DL3000 firmware and hardware research
 
-Independent reverse engineering of the Rigol DL3000 series, firmware **v1.05**, revision 8 (2026-12-21). Focus: construction, internal architecture, measurement, regulation and reproducible analysis. All current reports and navigation are in English.
+Independent reverse engineering of the Rigol DL3000 series, firmware **v1.05**, revision 9 (2026-12-21). Focus: construction, internal architecture, measurement, regulation and reproducible analysis. All current reports and navigation are in English.
 
 ## Documentation
 

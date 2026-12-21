@@ -14,6 +14,7 @@ ID = '*IDN?'
 PAIR = ':CAL:BIAS:CCOF?'
 SINGLE = ':CAL:OFFS?'
 DIAG = ':CAL:DATA:GET?'
+OPERATING = ':SOUR:CURR:RANG?'
 RANGES = (':CAL:ADC:RANG? C', ':CAL:ADC:RANG? V')
 TEMP = ':DEB:TEMP?'
 FLAGS = tuple(f':CAL:VAL? {mode},{unit}' for mode in ('CC','CV') for unit in ('DAC','ADC'))
@@ -29,6 +30,11 @@ def parse(query, reply):
                 fields[1].strip() not in ('DL3021','DL3021A','DL3031','DL3031A')):
             raise ValueError('Unexpected instrument identity')
         return reply
+    if query == OPERATING:
+        value = int(reply)
+        if not 0 < value <= 255:
+            raise ValueError('Unexpected operating range')
+        return value
     if query in RANGES:
         if reply.upper() not in ('LOW', 'HIGH'):
             raise ValueError('Expected LOW or HIGH for calibration ADC range')
@@ -52,7 +58,7 @@ def parse(query, reply):
     return result if count > 1 else result[0]
 
 
-def capture(host, port, timeout, output, points=False, diagnostics=False, local=None, flags=False, thermal=0, interval=2.0, ranges=False):
+def capture(host, port, timeout, output, points=False, diagnostics=False, local=None, flags=False, thermal=0, interval=2.0, ranges=False, operating_range=False):
     expect = list(calibration(local.read_bytes())['tail_u16']) if local else None
     commands = [ID, PAIR, SINGLE]
     if points:
@@ -63,6 +69,8 @@ def capture(host, port, timeout, output, points=False, diagnostics=False, local=
         commands.extend(FLAGS)
     if ranges:
         commands.extend(RANGES)
+    if operating_range:
+        commands.append(OPERATING)
     if thermal:
         commands.extend([DIAG, TEMP] * thermal)
     report = dict(utc=datetime.now(timezone.utc).isoformat(), host=host, port=port,
@@ -124,17 +132,20 @@ def main():
                    help='Read N pairs of diagnostic and runtime temperatures (1..600)')
     p.add_argument('--interval', type=float, default=2, help='Seconds between pairs (default 2)')
     p.add_argument('--ranges', action='store_true', help='Read calibration ADC range fields for C and V')
+    p.add_argument('--operating-range', action='store_true', help='Read ordinary current range in amperes')
     a = p.parse_args()
     if not 0 <= a.thermal <= 600 or not 0.1 <= a.interval <= 300:
         p.error('Invalid sample count or interval')
     if not 1 <= a.port <= 65535 or not 0 < a.timeout <= 300:
         p.error('Invalid port or timeout')
     try:
-        r = capture(a.host,a.port,a.timeout,a.output,a.points,a.diagnostics,a.compare,a.flags,a.thermal,a.interval,a.ranges)
+        r = capture(a.host,a.port,a.timeout,a.output,a.points,a.diagnostics,a.compare,a.flags,a.thermal,a.interval,a.ranges,a.operating_range)
     except (ValueError,OSError) as e:
         sys.exit(f'Capture failed: {e}. Output path: {a.output}')
     print('Partial calibration snapshot:', a.output)
     print('Offsets 0xCFE and 0xD00:', *r['values'][PAIR])
+    if a.operating_range:
+        print('Operating current range (A):', r['values'][OPERATING])
     if a.ranges:
         print('Calibration ADC ranges (C, V):', *(r['values'][q] for q in RANGES))
     if a.compare:

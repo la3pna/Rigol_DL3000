@@ -30,6 +30,8 @@ class Handler(socketserver.StreamRequestHandler):
                 reply = 'LOW'
             if line.strip() == b':CAL:ADC:RANG? V':
                 reply = 'HIGH'
+            if line.strip() == b':SOUR:CURR:RANG?':
+                reply = '60'
             self.wfile.write(reply.encode()+b'\n')
 
 
@@ -78,6 +80,13 @@ class Test(unittest.TestCase):
         self.assertEqual(r['inferred_range_code'], 2)
         self.assertEqual(len(self.s.commands),5)
         self.assertRaises(ValueError,lan.parse,lan.RANGES[0],'AUTO')
+
+    def test_operating(self):
+        r = lan.capture(*self.s.server_address,2,self.path,ranges=True,operating_range=True)
+        self.assertEqual(r['values'][lan.OPERATING],60)
+        self.assertEqual(lan.parse(lan.OPERATING,'6'),6)
+        self.assertEqual(self.s.commands[-1],b':SOUR:CURR:RANG?\r\n')
+        self.assertRaises(ValueError,lan.parse,lan.OPERATING,'HIGH')
 
     def test_identity(self):
         self.s.identity = 'OTHER,MODEL,TEST,1'

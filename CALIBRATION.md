@@ -168,3 +168,16 @@ b = Y[i] - a * X[i]
 In the direct store branch, the firmware writes slope and intercept at index i and uses **Y** for the threshold. For example, I_set compares dx at 0x405730E8, divides at 0x40573128 and stores slope, intercept and threshold at 0x405731AC, 0x405731C4 and 0x405731F4. The alternate path at 0x40573240 can copy previous coefficients. The formula alone does not model every branch. The checker verifies the literal bases, counter offsets, arithmetic calls, source offsets and three destination offsets per group.
 
 The available ADC/DAC queries only expose indices 0 and 1 of the first working arrays. A capture with all zero working points gives zero X differences. No slope can be inferred from that capture. The firmware separately reads the persistent record during startup. The four optional session flags cannot recover the missing coefficients.
+
+## CC range and offset selection
+
+The initializer at 0x40585CFC–0x40585D10 writes 6 and 60 to 0x40A3894C and 0x40A3894D respectively. These are the initial table entries for this image. Model-dependent changes remain possible. The ordinary steady CC range byte is at 0x40A35224 + 0x14. The calibration ADC selections at record offsets 0xCEA and 0xCEB reside elsewhere.
+
+| Path | First range entry (6) | Second range entry (60) |
+|---|---|---|
+| Ordinary CC SCPI range change, 0x4055FFD4 | +0xCFE at 0x40560010 | +0xCFE at 0x40560044 |
+| Separate selector, 0x40575D34 | +0xD00 at 0x40575D50 | +0xCFE at 0x40575D60 |
+
+The SCPI setter checks the load state at 0x4053C5C0. On the changed-range, input-off branch it writes the range at 0x4053C5D0, clears the setpoint at 0x4053C5DC and calls 0x4055FFD4 followed by 0x4055FE6C. Both recognized branches of 0x4055FFD4 load the first word and call 0x4056CBC8. The other selector is reached from 0x40546D38 and 0x40575F84. It uses the second word on equality with the first range entry and the first word otherwise. The LAN reader calls neither setter.
+
+The normal CC setpoint routine copies the selected range to 0x40C0A270 and tests calibration control +0xCEC. With correction enabled it selects from the same 25-entry I_set table at 0x4055FE9C–0x4055FEAC. The separate measurement groups I0 and I1 follow measurement word bit 31. A fixed pairing between that bit and the user-selected range remains unverified. The last offset applied after a front-panel change cannot be established from the two stored words alone.

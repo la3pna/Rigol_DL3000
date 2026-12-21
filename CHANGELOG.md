@@ -1,4 +1,8 @@
 # Analysis history
+## Revision 9 – 2026-12-21
+
+- Distinguished two CC offset paths and added optional operating range readback.
+
 ## Revision 8 – 2026-12-21
 
 - Traced calibration file I/O into UFFS and added optional ADC range queries.
