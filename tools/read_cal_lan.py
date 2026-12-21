@@ -1,5 +1,6 @@
 """Read a partial DL3000 calibration snapshot via raw SCPI over TCP."""
 import argparse
+import re
 import json
 import math
 from datetime import datetime, timezone
@@ -11,6 +12,7 @@ import sys
 from dl3000_read import calibration
 
 ID = '*IDN?'
+CODES = (':DEB:ADC:COD? BOTH', ':DEB:DAC:COD? BOTH')
 PAIR = ':CAL:BIAS:CCOF?'
 SINGLE = ':CAL:OFFS?'
 DIAG = ':CAL:DATA:GET?'
@@ -44,6 +46,13 @@ def parse(query, reply):
             raise ValueError('Expected a binary session flag')
         return int(reply)
     fields = reply.split(',')
+    if query in CODES:
+        if len(fields) != 2 or any(not re.fullmatch(r'-?[0-9]+', x.strip()) for x in fields):
+            raise ValueError('Expected current and voltage integer codes')
+        codes = [int(x) for x in fields]
+        if any(not -2**31 <= x < 2**31 for x in codes):
+            raise ValueError('Code outside signed 32-bit range')
+        return codes
     count = {PAIR: 2, DIAG: 12, TEMP: 2}.get(query, 1)
     if len(fields) != count:
         raise ValueError('Unexpected field count')
@@ -58,7 +67,7 @@ def parse(query, reply):
     return result if count > 1 else result[0]
 
 
-def capture(host, port, timeout, output, points=False, diagnostics=False, local=None, flags=False, thermal=0, interval=2.0, ranges=False, operating_range=False):
+def capture(host, port, timeout, output, points=False, diagnostics=False, local=None, flags=False, thermal=0, interval=2.0, ranges=False, operating_range=False, codes=False):
     expect = list(calibration(local.read_bytes())['tail_u16']) if local else None
     commands = [ID, PAIR, SINGLE]
     if points:
@@ -71,6 +80,8 @@ def capture(host, port, timeout, output, points=False, diagnostics=False, local=
         commands.extend(RANGES)
     if operating_range:
         commands.append(OPERATING)
+    if codes:
+        commands.extend(CODES)
     if thermal:
         commands.extend([DIAG, TEMP] * thermal)
     report = dict(utc=datetime.now(timezone.utc).isoformat(), host=host, port=port,
@@ -132,6 +143,7 @@ def main():
                    help='Read N pairs of diagnostic and runtime temperatures (1..600)')
     p.add_argument('--interval', type=float, default=2, help='Seconds between pairs (default 2)')
     p.add_argument('--ranges', action='store_true', help='Read calibration ADC range fields for C and V')
+    p.add_argument('--codes', action='store_true', help='Read cached ADC and DAC codes (current, voltage)')
     p.add_argument('--operating-range', action='store_true', help='Read ordinary current range in amperes')
     a = p.parse_args()
     if not 0 <= a.thermal <= 600 or not 0.1 <= a.interval <= 300:
@@ -139,11 +151,14 @@ def main():
     if not 1 <= a.port <= 65535 or not 0 < a.timeout <= 300:
         p.error('Invalid port or timeout')
     try:
-        r = capture(a.host,a.port,a.timeout,a.output,a.points,a.diagnostics,a.compare,a.flags,a.thermal,a.interval,a.ranges,a.operating_range)
+        r = capture(a.host,a.port,a.timeout,a.output,a.points,a.diagnostics,a.compare,a.flags,a.thermal,a.interval,a.ranges,a.operating_range,a.codes)
     except (ValueError,OSError) as e:
         sys.exit(f'Capture failed: {e}. Output path: {a.output}')
     print('Partial calibration snapshot:', a.output)
     print('Offsets 0xCFE and 0xD00:', *r['values'][PAIR])
+    if a.codes:
+        for label, query in zip(('ADC', 'DAC'), CODES):
+            print(label, 'codes (C, V):', *r['values'][query])
     if a.operating_range:
         print('Operating current range (A):', r['values'][OPERATING])
     if a.ranges:

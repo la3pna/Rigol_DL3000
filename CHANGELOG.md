@@ -1,4 +1,8 @@
 # Analysis history
+## Revision 10 – 2026-12-21
+
+- Added optional ADC and DAC code pairs to the LAN reader and traced their RAM sources.
+
 ## Revision 9 – 2026-12-21
 
 - Distinguished two CC offset paths and added optional operating range readback.

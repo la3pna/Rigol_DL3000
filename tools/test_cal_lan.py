@@ -32,6 +32,10 @@ class Handler(socketserver.StreamRequestHandler):
                 reply = 'HIGH'
             if line.strip() == b':SOUR:CURR:RANG?':
                 reply = '60'
+            if line.strip() == b':DEB:ADC:COD? BOTH':
+                reply = '1234567, 89'
+            if line.strip() == b':DEB:DAC:COD? BOTH':
+                reply = '0,65535'
             self.wfile.write(reply.encode()+b'\n')
 
 
@@ -87,6 +91,15 @@ class Test(unittest.TestCase):
         self.assertEqual(lan.parse(lan.OPERATING,'6'),6)
         self.assertEqual(self.s.commands[-1],b':SOUR:CURR:RANG?\r\n')
         self.assertRaises(ValueError,lan.parse,lan.OPERATING,'HIGH')
+
+    def test_codes(self):
+        r = lan.capture(*self.s.server_address,2,self.path,operating_range=True,codes=True,thermal=1)
+        self.assertEqual(self.s.commands[4:6], [b':DEB:ADC:COD? BOTH\r\n', b':DEB:DAC:COD? BOTH\r\n'])
+        self.assertEqual([r['values'][q] for q in lan.CODES], [[1234567,89],[0,65535]])
+        self.assertEqual(len(r['temperature_samples']),1)
+        self.assertEqual(lan.parse(lan.CODES[0],'-1,2'),[-1,2])
+        for bad in ('1','1,2,3','1.0,2','2147483648,1','1_0,2'):
+            self.assertRaises(ValueError,lan.parse,lan.CODES[0],bad)
 
     def test_identity(self):
         self.s.identity = 'OTHER,MODEL,TEST,1'

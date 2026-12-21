@@ -150,3 +150,25 @@ python tools/read_cal_lan.py 192.168.1.50 --ranges --operating-range
 ```
 
 The extra query is :SOUR:CURR:RANG? (ID 71). The JSON values dictionary records the integer result separately from the calibration selections. The no-argument path at 0x4053C7EC loads the CC configuration byte at 0x40A35238. Depending on mode, the dispatcher can substitute transient configuration bytes at 0x40A35274, 0x40A35298 or 0x40A352B4. Formatting uses %d at 0x4053CB54. Two subsequent six-query captures on the same DL3031A confirmed the operating range readout at 60 A and 6 A. Only :SOUR:CURR:RANG? changed. Both calibration range queries returned HIGH in both captures and both offset replies remained identical. The calibration queries cannot distinguish these operating ranges under the observed conditions. These replies do not identify the applied offset or the measurement ADC range bit. It sends no range changes. See [the two offset paths](CALIBRATION.md#cc-range-and-offset-selection).
+
+## Cached ADC and DAC codes
+
+For a range comparison, leave the load off and keep the mode, setpoint and terminal conditions unchanged where possible. Run this command several times at each manually selected CC range (6 A and 60 A on the tested DL3031A). Each run creates a timestamped file by default.
+
+```sh
+python tools/read_cal_lan.py 192.168.1.50 --operating-range --ranges --codes
+```
+
+The optional queries below come from static analysis of v1.05. The reader has been tested against simulated replies. Hardware confirmation is pending. Each JSON array under `values` contains current first and voltage second.
+
+| Query | ID | Wrapper call → handler | Current RAM | Voltage RAM |
+|---|---:|---|---|---|
+| `:DEB:ADC:COD? BOTH` | 282 | 0x405353F4 → 0x40547D5C | 0x40A34BA8 | 0x40A34BAC |
+| `:DEB:DAC:COD? BOTH` | 283 | 0x405354BC → 0x40547E04 | 0x40A34BB0 | 0x40A34BB4 |
+
+Both handlers accept C, V or BOTH and format signed decimal integers using `%d` or `%d,%d`. They read cached words without triggering a conversion. The two replies can represent different update times.
+
+- ADC stores at 0x405CA6D0 and 0x405CA728 on the single acquisition path retain the integer quotient `(word & 0x7fffffff) // D` before floating-point scaling, with D equal to 21 or 25. The range bit and division remainder are lost. The code alone cannot reconstruct the original sample.
+- DAC current stores include 0x4055FF70, 0x40563F38 and 0x405CB7EC. Voltage stores include 0x40560454 and 0x405CBA70. At 0x40560454 the firmware saves the low 16 bits before calling 0x4056C98C. These are software values and cannot verify the analog output.
+
+Compare variation within each range before attributing a difference to range selection. Unchanged codes with the load off may reflect stale data. Neither result alone establishes which CC offset is applied.
