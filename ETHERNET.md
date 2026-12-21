@@ -181,3 +181,15 @@ Both handlers accept C, V or BOTH and format signed decimal integers using `%d` 
 - DAC current stores include 0x4055FF70, 0x40563F38 and 0x405CB7EC. Voltage stores include 0x40560454 and 0x405CBA70. At 0x40560454 the firmware saves the low 16 bits before calling 0x4056C98C. These are software values and cannot verify the analog output.
 
 Compare variation within each range before attributing a difference to range selection. Unchanged codes with the load off may reflect stale data. Neither result alone establishes which CC offset is applied.
+
+## Automated input-off CC sweep
+
+This separate DL3031A script writes operating settings. Start in fixed CC mode with the input OFF and avoid other controllers during the run.
+
+```sh
+python tools/sweep_cc.py 192.168.1.50 --delay 3
+```
+
+The script sets 0, 1 and 5 A on the 6 A range, then 1 and 5 A on the 60 A range. It waits three seconds by default after each write, including the zero level before range changes. It checks input state, mode, range and level and records ADC/DAC codes, offsets, calibration selectors and SCPI traffic in one timestamped JSON file. It never enables the input or writes calibration data.
+
+On success the original range is restored with the level left at zero. On interruption or unexpected replies the script stops sending commands. Check settings before enabling the input, as the last programmed level may remain active. Simulated tests only so far.
