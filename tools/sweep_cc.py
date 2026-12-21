@@ -15,13 +15,21 @@ RANGE = ':SOUR:CURR:RANG'
 
 
 def sweep(io, delay, report):
-    def guard():
+    def guard(prepare=False):
         for q, expected in [(':SOUR:INP:STAT?', ('0', 'OFF')),
-                            (':SOUR:FUNC:MODE?', ('FIX', 'FIXED')),
-                            (':SOUR:FUNC?', ('CC',))]:
+                            (':SOUR:TRAN:STAT?', ('0', 'OFF')),
+                            (':SOUR:FUNC:MODE?', ('FIX', 'FIXED', 'WAV', 'WAVE'))]:
             value = io(q)
             if value.upper() not in expected:
-                raise ValueError(f'{q} returned {value!r}. Require input OFF and fixed CC.')
+                raise ValueError(f'{q} returned {value!r}. Require input and transient OFF, no LIST or battery mode')
+        if prepare and value.upper() in ('WAV', 'WAVE'):
+            # v1.05 reports WAV for every mode except LIST and BATT.
+            io(':SOUR:FUNC CURR')
+            time.sleep(delay)
+            return guard()
+        function = io(':SOUR:FUNC?')
+        if function.upper() not in ('CC', 'CURR', 'CURRENT'):
+            raise ValueError(f'Expected CC, received {function!r}')
 
     def verify(r, level):
         guard()
@@ -33,7 +41,7 @@ def sweep(io, delay, report):
     if identity.split(',')[1].strip().upper() != 'DL3031A':
         raise ValueError('Expected DL3031A')
     report['identity'] = identity
-    guard()
+    guard(prepare=True)
     original = float(io(RANGE+'?'))
     if original not in (6, 60):
         raise ValueError('Unexpected initial range')

@@ -184,7 +184,7 @@ Compare variation within each range before attributing a difference to range sel
 
 ## Automated input-off CC sweep
 
-This separate DL3031A script writes operating settings. Start in fixed CC mode with the input OFF and avoid other controllers during the run.
+This separate DL3031A script writes operating settings. Start with the input and transient function OFF and avoid other controllers during the run.
 
 ```sh
 python tools/sweep_cc.py 192.168.1.50 --delay 3
@@ -192,4 +192,6 @@ python tools/sweep_cc.py 192.168.1.50 --delay 3
 
 The script sets 0, 1 and 5 A on the 6 A range, then 1 and 5 A on the 60 A range. It waits three seconds by default after each write, including the zero level before range changes. It checks input state, mode, range and level and records ADC/DAC codes, offsets, calibration selectors and SCPI traffic in one timestamped JSON file. It never enables the input or writes calibration data.
 
-On success the original range is restored with the level left at zero. On interruption or unexpected replies the script stops sending commands. Check settings before enabling the input, as the last programmed level may remain active. Simulated tests only so far.
+On success the original range is restored with the level left at zero. On interruption or unexpected replies the script stops sending commands. Check settings before enabling the input, as the last programmed level may remain active. The first hardware run stopped before any writes because the initial guard expected FIX. The revised sequence has been tested in simulation.
+
+In v1.05 the handler at 0x4053BC68 reports LIST for state 7 and BATT for 8. The default instruction at 0x4053BCB0 references WAV at 0x4053BCCC (ARM PC + 0x14), skipping FIX at 0x4053BCC8. WAV alone cannot establish the operating function. On WAV the script explicitly selects CC with `:SOUR:FUNC CURR` after checking input and transient status, then checks both again and verifies `:SOUR:FUNC?`. The previous function is not restored. The original range means the CC range after function selection.
