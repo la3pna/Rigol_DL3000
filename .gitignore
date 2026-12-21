@@ -1,0 +1,11 @@
+# Vendor image and locally extracted data must not be committed.
+*.zip
+*.gel
+*.GEL
+*.bin
+*.pyc
+__pycache__/
+extracted/
+evidence_local/
+verify/
+runtime_evidence/

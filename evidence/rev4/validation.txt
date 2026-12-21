@@ -1,0 +1,2 @@
+PASS: 41 direct BL anchors, 58 instruction anchors, 9 literals; synthetic A0 CRC/length/byte-order/max-step tests, elapsed-count, temperature, status, and battery integration tests.
+Static v1.05 image verification only; not physical SPI or instrument validation.

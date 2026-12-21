@@ -1,0 +1,59 @@
+address,arm_word,meaning
+0x4056FBBC,0xE1B00820,code word >> 16
+0x4056FBF4,0xE1B00C20,code word >> 24
+0x4056FC28,0xE5900004,load code word without shift
+0x4056FC60,0xE1B00420,code word >> 8
+0x4056FC90,0xE7910000,load duration without shift
+0x4056FCC4,0xE1B00420,duration >> 8
+0x4056FCF8,0xE1B00820,duration >> 16
+0x4056FD2C,0xE1B00C20,duration >> 24
+0x4056FBD4,0xE5C10001,store payload byte 0
+0x4056FC0C,0xE5C10002,store payload byte 1
+0x4056FC40,0xE5C10003,store payload byte 2
+0x4056FC78,0xE5C10004,store payload byte 3
+0x4056FCA8,0xE5C10005,store payload byte 4
+0x4056FCDC,0xE5C10006,store payload byte 5
+0x4056FD10,0xE5C10007,store payload byte 6
+0x4056FD44,0xE5C10008,store payload byte 7
+0x4056FD60,0xE3A01008,8 bytes per record
+0x4056FD68,0xE2900001,CRC includes opcode
+0x4056FDA4,0xE2901001,send includes CRC
+0x4056FF9C,0xE1A05805,truncate repeat count
+0x4056FFA0,0xE1B05825,truncate repeat count
+0x405700DC,0xE1900085,A3 flag shift 1
+0x405700F0,0xE1900106,A3 flag shift 2
+0x405701F4,0xE3A00001,A4 payload 1
+0x4054246C,0xE2511002,step count minus 2
+0x40542478,0xE1510002,compare step count
+0x4054247C,0x3AFFFFDD,unsigned below
+0x40542648,0xE5806014,write step level
+0x405427D8,0xE5801010,write step duration
+0x4054293C,0xE5802018,write step slew
+0x40560DD8,0xE0812081,12-byte input stride
+0x40560DF4,0xE1B02182,8-byte compiled stride
+0x40560F30,0xE1900801,CC upper halfword
+0x40560F78,0xE1910000,CC lower halfword
+0x4056AF2C,0xE2500001,A time minus one
+0x4056AF38,0xE2500002,B time minus two from intermediate
+0x4056AF40,0xE3955440,A time fine tick flag
+0x4056AF44,0xE3966440,B time fine tick flag
+0x4056AED4,0xE3A01064,coarse divisor 100
+0x4056AEE8,0xE3A01064,coarse divisor 100
+0x4056AF08,0xE1B05120,A clear high 2 bits
+0x4056AF10,0xE1B06120,B clear high 2 bits
+0x4053F6BC,0xE580601C,A width store
+0x4053FA6C,0xE5806014,period store
+0x405CB55C,0xE1B00100,elapsed count times 4
+0x405CB580,0xE3A01445,capacity divisor high
+0x405CB584,0xE3811861,capacity divisor low
+0x405CB59C,0xE5810000,capacity store
+0x405CB5E8,0xE5810004,energy store
+0x405CB608,0xE5810014,ms counter store
+0x405C950C,0xE5810024,temperature 1 store
+0x405C958C,0xE5810028,temperature 2 store
+0x405C95A4,0xE3100080,status bit 7
+0x405C95D0,0xE3100008,status bit 3
+0x405C9610,0xE3100010,status bit 4
+0x405C9650,0xE3100004,status bit 2
+0x405C9690,0xE3100002,status bit 1
+0x405C96D0,0xE3100001,status bit 0

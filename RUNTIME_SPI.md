@@ -1,144 +1,86 @@
-# DL3000 v1.05 — RAM-initialisering, SPI, måling og diagnostikk (revisjon 2)
+# DL3000 v1.05 – RAM initialization, SPI, measurements and diagnostics
 
-20. desember 2026. Statisk analyse av original GEL-fil med SHA-256
-`a4f04fea98d3f8b509557c8f877c77f9a93d6aabfa6fe2e5103fa3cbfca8bb62`.
-Alle adresser i dette dokumentet er RAM-adresser (hex). For adresser i
-GEL-bildet gjelder filoffset = RAM-adresse − 0x3FFFFF8C.
-B = binært bekreftet, H = hypotese/tolkning. Ingen instrumenttilkobling,
-live SPI-trafikk, firmwaremodifisering eller flashing er utført.
+Revision 2, 20 December 2026. Static analysis of GEL SHA-256 `a4f04fea98d3f8b509557c8f877c77f9a93d6aabfa6fe2e5103fa3cbfca8bb62`. Hex RAM addresses throughout; GEL file offset = RAM − 0x3FFFFF8C. B=binary-confirmed, H=hypothesis. No instrument connection, live bus capture, modification or flashing.
 
-## 1. Oppstart og scatter-loading (B)
+## 1. Startup and scatter-loading (B)
 
-Thumb-funksjonen 0x4079EEB4 dispatcher relative linkerdeskriptorer
-0x407A0C10–0x407A0C67. De har ingen ELF-header og er interne strukturer.
-Funksjonen ved 0x40421080 (Thumb) nullstiller tre områder. Funksjonen
-0x407799F0 (Thumb) ekspanderer to segmenter. Funksjonspekere har bit 0 satt.
+Thumb dispatcher 0x4079EEB4 processes relative linker descriptors at 0x407A0C10–0x407A0C67. These are internal structures without ELF headers. Thumb 0x40421080 zeros three regions; Thumb 0x407799F0 expands two. Function pointers have bit 0 set.
 
-| Type | Kilde | Kildelengde | Destinasjon | Dest lengde |
+| Type | Source | Source bytes | Destination | Destination bytes |
 |---|---|---:|---|---:|
-| Null | — | — | 0x40A30970 | 2 725 500 |
-| Null | — | — | 0x41C00000 | 279 824 |
-| Null | — | — | 0x00018000 | 4 512 |
-| Ekspander | 0x40818E60 | 96 858 | 0x40A01900 | 192 624 |
-| Ekspander | 0x408308BA | 3 | 0x40CCA000 | 4 |
+| Zero | — | — | 0x40A30970 | 2,725,500 |
+| Zero | — | — | 0x41C00000 | 279,824 |
+| Zero | — | — | 0x00018000 | 4,512 |
+| Expand | 0x40818E60 | 96,858 | 0x40A01900 | 192,624 |
+| Expand | 0x408308BA | 3 | 0x40CCA000 | 4 |
 
-**Implikasjon:** CRC-tabeller, webressurser og oppstartsdata eksisterer ikke
-i utransformert form på sine RAM-adresser i filen. Et lineært Ghidra-bilde
-med bare GEL-payloaden mangler dette. Det finnes også Thumb-kode i et
-tidligere grovt klassifisert grafikkdominert område.
+CRC tables, web resources and initialized data are not stored untransformed at their runtime addresses. A linear Ghidra image alone lacks them. Thumb code also exists within a previously broadly classified graphics-heavy region.
 
-### Komprimering (B)
+### Compression (B)
 
-Egen implementasjon basert på disassembly, ikke antakelse om et standardformat:
+Reimplementation from disassembly, without assuming a standard format:
 
-1. Les token T. Literal-kode L = T & 3. Hvis L=0, les neste byte og adder 3.
-   Antall literalbyte er L−1.
-2. Match-kode M=T>>4. Hvis M=15, les neste byte og adder 15.
-   Match-lengdeutvidelsen kommer før literaldata.
-3. Kopier literalbyte. Når M er ulik null, les avstandens lavbyte, ta
-   høybyte som (T>>2)&3, men les en ytterligere byte når høybyte=3.
-4. Kopier M+2 byte fra allerede ekspandert output med denne avstanden;
-   overlapping tillates.
-5. Begge deskriptorene konsumerer nøyaktig deklarert kilde- og mållengde.
-   Første stream 7 054 token; andre stream ett token, fire nullbyte.
+1. Read token T. Literal code L=T&3; if L=0, read next byte and add 3. Copy L−1 literal bytes.
+2. Match code M=T>>4; if M=15, read extension byte and add 15. This extension precedes literal data.
+3. Copy literals. If M is nonzero read low distance byte; high=(T>>2)&3, with an additional byte read when high=3.
+4. Copy M+2 bytes from expanded output at the given distance, allowing overlap.
+5. Both streams consume exactly declared source/destination lengths: 7,054 tokens in first, one token producing four zero bytes in second.
 
-Første segments SHA-256:
-`1410cef3200e4d13389da122c891b2bc0a0fbd908cb66da1356bca3a67dc8238`.
-Andre:
-`df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119`.
+First segment SHA-256: `1410cef3200e4d13389da122c891b2bc0a0fbd908cb66da1356bca3a67dc8238`. Second: `df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119`.
 
-En MQX-initialiseringspost ved 0x40A3069C inneholder 12 ord, kopieres
-til stack ved 0x4079BDF8 og sendes til 0x407716E8. Ord +0x10 peker på
-MQX-taskmalene 0x407874BC. 0x40CCA000 og 0x411FFFFF er mulige
-minnegrenser; deres nøyaktige semantikk er ikke fastslått.
-Se mqx_init_words.csv.
+MQX init record 0x40A3069C has 12 words, copied to stack at 0x4079BDF8 then passed to 0x407716E8. Word +0x10 points to task templates 0x407874BC. 0x40CCA000 and 0x411FFFFF may be memory bounds; exact semantics unresolved. See evidence/runtime/mqx_init_words.csv.
 
-## 2. SPI-transport (B for ARM-kode; H for fysisk FPGA-link)
+## 2. SPI transport (B for ARM, H for physical FPGA link)
 
-| Adresse | Funksjon |
+| Address | Function |
 |---|---|
-| 0x405B1CE4 | SSP0 initialisering |
+| 0x405B1CE4 | SSP0 initialization |
 | 0x405B1DE8 | SSP0 RX |
 | 0x405B1EC8 | SSP0 TX |
-| 0x405B1FC0 | Tabellbasert CRC |
+| 0x405B1FC0 | Table CRC |
 | 0x4056C434 | Handshake/recovery |
-| 0x40A30C94 | TX-buffer |
-| 0x40A32C08 | RX-buffer |
-| 0x40CC9F8F | Byte-lengdevariabel |
-| 0x40CC9F8E | Skyggekontrollbyte (nøyaktige bitsemantikker uavklart) |
+| 0x40A30C94 | TX buffer |
+| 0x40A32C08 | RX buffer |
+| 0x40CC9F8F | Byte-length variable |
+| 0x40CC9F8E | Shadow control byte, bits unresolved |
 
-SSP0 DATA-register 0x80010090. I sendeloopen laster 0x405B1F44 denne
-adressen og 0x405B1F48 skriver databyte. Ut fra kortfoto/tredjepart og
-funksjonene nedenfor er ekstern FPGA sannsynlig, men den fysiske forbindelsen
-er ikke sporet eller målt. Se HARDWARE.md og hovedrapportens kilder [5–7].
+SSP0 DATA=0x80010090 loaded by 0x405B1F44 and written by 0x405B1F48. PCB photos and third-party observations support FPGA as external receiver, but physical connectivity has not been traced or measured (HARDWARE.md and FIRMWARE.md sources [5–7]).
 
-CRC-tabell ved 0x40A02A88 (literal ved 0x405B2018). 256/256 oppslag
-matcher MSB-first polynom 0x31, init 0xFF, XORout 0, ingen refleksjon.
-Teststreng 123456789 gir 0xF7. Dette er transportens CRC, ikke GEL-headerens
-integritetsmekanisme. Ordinært er TX opcode, payload, CRC; multi-byte
-payload observeres big-endian. Respons starter vanligvis med opcode-ekko.
-Enkelte skrivetransaksjoner ber om ett responsbyte. Ikke påvist generell RX-CRC.
+CRC table 0x40A02A88 (literal at 0x405B2018): all 256 entries match MSB-first polynomial 0x31, init 0xFF, XORout=0, no reflection. ASCII 123456789 → 0xF7. This is transport CRC, not GEL integrity. TX typically opcode, payload, CRC. Multi-byte payloads are often big-endian; **exception:** A0 list payload uses two little-endian halfwords, upper half first, then a little-endian duration u32 (ADVANCED.md). RX usually begins with echoed opcode; some write transactions expect a one-byte response. No general RX CRC found.
 
-0x4056C434 sender 0x00 alene, ber om 3 responsbyte og tester RX[1]==0xBD.
-Retrier og teller forekommer. 0x4056C4B4 og 0x4056C5EC bruker ordinært
-to-byte forespørsel. Init-funksjonen FuncProcTask 0x40772D18 kaller
-SSP0-init, handshake og flere konfigurasjons- og versjonsrelaterte rutiner.
+0x4056C434 sends 0x00 alone, requests 3 bytes, tests RX[1]==0xBD, with retries/counter. 0x4056C4B4 and 0x4056C5EC use ordinary two-byte requests. FuncProcTask init 0x40772D18 calls SSP0 init, handshake and config/version-related routines.
 
-### Katalog og usikkerhet
+### Catalogue and limitations
 
-evidence/runtime/verified_calls.csv inneholder 18 manuelt valgte og
-instruksjonsverifiserte direkte BL-kall. runtime_labels.csv inneholder
-analytikeretiketter, ikke originale symboler.
+evidence/runtime/verified_calls.csv has 18 hand-selected instruction-verified BLs; runtime_labels.csv holds analytical labels.
 
-evidence/runtime/serial_frames.csv: 154 sendekall, 153 observerte mottakskall
-koblet til sendestedene, 58 forskjellige opcode-kandidater. Reproduserbar
-Capstone-analyse av 91 direkte refererte prologkandidater, hvor 78 har
-sendesteder. Katalogen er **et indeksverktøy, ikke en komplett protokollspec
-eller emulert trace.** Lineær konstantpropagering følger ikke alle grenene,
-kan beholde gamle bufferbyte, og kan inkludere feilaktige funksjonsgrenser.
-Spørsmålstegn er ukjente. Retri/alternativ forgrening kan avvike fra
-førstesending. For eksempel initialt ber 0x4056C8EC om 18 TX-byte, mens
-0x4056C940 ber om 17. 0x4056EE84 og 0x4056F8CC har avvikende opcode i
-observerte retry-paths (C5/C4, CE/CD). Ikke konkludert at dette er tilsiktet
-eller en feil i fysisk drift.
+serial_frames.csv indexes 154 send calls, 153 associated receives, and 58 distinct opcode candidates. Capstone analysis of 91 directly referenced prologue candidates (78 contain send sites) is an index, not a protocol specification or emulated trace. Linear constant propagation misses branches and may retain stale buffer bytes or misidentify boundaries. Question marks indicate unknowns. First send 0x4056C8EC requests 18 bytes vs retry 0x4056C940 17; 0x4056EE84/0x4056F8CC have different observed retry opcodes C5/C4, CE/CD. Neither intentionality nor runtime defect is established.
 
-| Opcode | Funksjon | TX/RX-lengde første path |
+| Opcode | Function | Initial TX/RX lengths |
 |---|---|---|
 | 00 | 0x4056C434, handshake | 1/3 |
-| 00 | 0x4056C4B4, versjonsrelatert | 2/3 |
-| 01 | 0x4056C5EC, versjonsrelatert | 2/3 |
+| 00 | 0x4056C4B4, version-related | 2/3 |
+| 01 | 0x4056C5EC, version-related | 2/3 |
 | 03 | 0x4056C98C | 4/1 |
-| 04 | 0x4056C7BC, seks parametere | 18/1 |
-| 07 | 0x4056F094, lesing | 2/(2*N+1) |
-| 08 | 0x4056F1B8, måling | 2/(8*N+1) |
+| 04 | 0x4056C7BC, six parameters | 18/1 |
+| 07 | 0x4056F094, read | 2/(2*N+1) |
+| 08 | 0x4056F1B8, measurement | 2/(8*N+1) |
 | 09 | 0x4056F2E0 | 2/5 |
-| 0A | 0x4056F3D8, diagnostikk | 2/46 |
+| 0A | 0x4056F3D8, diagnostics | 2/46 |
 
-N er uint16-argument for mottakslengden, ikke en byte som sendes med opcode.
-Det er ikke fastslått hvordan eksternt system bestemmer/leverer antall samples.
+N is a uint16 receive-length argument, not a byte sent with opcode. External sample-count mechanism unresolved. Revision 4 adds decoding for A0–A4, 02 status, 09 temperature and 0E elapsed counts.
 
-## 3. Måledata og SCPI (B)
+## 3. Measurement data and SCPI (B)
 
-FuncProcTask 0x40772D18 → hovedløkke 0x40772FD0 → 0x40586808
-→ 0x405C974C (batch) og 0x405CA65C (én måling).
-Begge bruker 0x4056F1B8, opcode 08.
+FuncProcTask 0x40772D18 → main loop 0x40772FD0 → 0x40586808 → 0x405C974C (batch) and 0x405CA65C (single). Both use 0x4056F1B8, opcode 08.
 
-**N=1:** 9 responsbyte. RX[0] forventes å ekko 0x08. Første
-big-endian 32-bit ord RX[1..4] brukes i strømkanalen, andre ord
-RX[5..8] brukes i spenningskanalen. Bit 31 behandles som egen flaggbit,
-resten som usignert magnitude. Det er ikke verifisert om flagget betyr
-polaritet, måleområde eller en kombinasjon.
+N=1: 9 response bytes, echo 08 followed by BE32 current word RX[1..4] and BE32 voltage word RX[5..8]. Bit 31 separate from unsigned magnitude. Physical meaning of the flag remains unverified (revision 3 supports range selection).
 
-**N=20:** 161 byte. Første 20 ord etter opcode tilhører første kanal,
-neste 20 ord andre kanal. Batchkoden beregner min/maks og middel med
-betingelser på flaggbitene. Den leser også et uint16-tall ved
-0x40CC9F2C som divisor; init velger 25 eller 21. Valget avhenger av en
-flyttallsverdi fra 0x40571D6C sammenlignet med intervaller 45–55 og
-55–65. Nettfrekvenskompensasjon er en plausibel tolkning, ikke bevist.
+N=20: 161 bytes. First 20 words after echo belong to first channel, next 20 second channel. Batch code calculates min/max/mean conditional on flags. It also reads divisor u16 at 0x40CC9F2C (25 or 21), selected from 0x40571D6C float comparisons around 45–55 and 55–65. Line-frequency compensation plausible but unproven.
 
-Målecache 0x40A34B7C:
+Measurement cache 0x40A34B7C:
 
-| Offset | Type | Tolkning/bruk |
+| Offset | Type | Interpretation |
 |---|---|---|
 | 0x00 | float32 | V DC |
 | 0x04 | float32 | V max |
@@ -148,127 +90,79 @@ Målecache 0x40A34B7C:
 | 0x18 | float32 | I min |
 | 0x1C | float32 | P |
 | 0x20 | float32 | R |
-| 0x2C | uint32 | I etter heltallsdivisjon, før skalering |
-| 0x30 | uint32 | V etter heltallsdivisjon, før skalering |
+| 0x24 | float32 | Temperature 1 (revision 4) |
+| 0x28 | float32 | Temperature 2 (revision 4) |
+| 0x2C | uint32 | I integer quotient before scaling (corrected in revision 3) |
+| 0x30 | uint32 | V integer quotient before scaling (corrected in revision 3) |
 
-0x405CA6D0/0x405CA728 lagrer heltallskvotientene før skalering. 0x405CA9A8
-flyttallsmultipliserer strøm og spenning; 0x405CAA04 dividerer for
-motstand (null hvis strøm er null). MEAS- og FETCh-handlerne leser
-den samme cachen, deretter float→double og tekstformatering. En spørring
-er altså ikke i seg selv dokumentasjon på en ny, synkron ADC-konvertering.
-Bølgeformleser ved 0x4053B050 itererer 400 entries fra 0x40A34BE0.
-Batteridata cache ved 0x40A38860: kapasitet +0, Wh +4, tidskomponenter
-+8/+12/+16 (leser 0x4053B110).
+0x405CA6D0/0x405CA728 store quotients; 0x405CA9A8 multiplies V and I; 0x405CAA04 divides for R (zero if I zero). MEAS/FETCh handlers read the same cache then float-to-double and text format. A query is not evidence of a new synchronous ADC conversion. Waveform reader 0x4053B050 iterates 400 entries from 0x40A34BE0. Battery cache 0x40A38860: capacity+0, Wh+4, times+8/+12/+16 (reader 0x4053B110).
 
-### Skalering og kalibrering (B/H)
+### Scaling and calibration (B/H)
 
-0x4056E6A4 konverterer 31-bit magnitude til double, multipliserer med
-en av fire double-konstanter, og returnerer float.
+0x4056E6A4 converts integer magnitude to double, multiplies with one of four double constants, returns float.
 
-| Kanal | Gren r2=1 | Annen gren |
+| Channel | r2=1 branch | Other branch |
 |---|---:|---:|
 | I | 7.952690598529017e-6 | 7.228851749232516e-7 |
 | V | 1.4834643294491963e-5 | 1.3486147730716929e-6 |
 
-Konstantadresser 0x4056EA28, EA30, EA38, EA40 (full base 0x40560000).
-Verdiene er prekalibreringsfaktorer, ikke dokumenterte ADC-enheter
-eller maskinvarespesifikasjoner. Videre benyttes 0x4059119C
-til valg av kalibreringsindeks via float-terskler; multiply+add med
-0x4056BA80 og 0x405A8F64 gir stykkevis lineær korrigering.
+Constants at 0x4056EA28, EA30, EA38, EA40. These are precalibration factors, not documented ADC units/specifications. 0x4059119C selects calibration index using float thresholds; 0x4056BA80 and 0x405A8F64 multiply/add for piecewise-linear correction.
 
-Base for kalibreringsdata: 0x40A37B2C, i nullstilt RAM.
-Tabellinnholdet må lastes eller beregnes under drift, og fabrikkverdiene
-for et enkelt instrument er derfor ikke tilgjengelige fra denne GEL-filen.
+Calibration base 0x40A37B2C is zero-initialized; unit-specific values must load or be calculated at runtime and are not supplied by GEL.
 
-| Kanal/alternativ | Terskeladresse | Antall | Helning base+ | Offset base+ |
+| Channel/alternative | Threshold address | Count | Slope base+ | Offset base+ |
 |---|---|---:|---|---|
 | I A | 0x40A37E38 | 30 | 0x21C | 0x294 |
 | I B | 0x40A37F50 | 20 | 0x384 | 0x3D4 |
 | V A | 0x40A38490 | 30 | 0x874 | 0x8EC |
 | V B | 0x40A385D0 | 25 | 0x9DC | 0xA40 |
 
-V-grenen fra 0x405CA7A0; I-grenen fra 0x405CA8E4/0x405CA974.
-Grennavn A/B er analysens egne, ikke Rigols symboler. Fysisk range og
-enheter for hvert kalibreringssett trenger instrumentdata.
+V branch at 0x405CA7A0; I branch at 0x405CA8E4/0x405CA974. Names A/B are analytical. See CALIBRATION.md for expanded analysis.
 
-## 4. Intern diagnostikk (B)
+## 4. Internal diagnostics (B)
 
-*TST? wrapper ID 11 → 0x4053A574. Selve måleinnsamlingen
-0x405C9408 → 0x4056F3D8 (opcode 0A), deretter 0x40587B2C.
-Sistnevnte dekoder 12 big-endian 16-bit verdier og skalerer dem.
-Resultat float på 0x40A388E0+4*i; tilstand på 0x40A38914+i.
-Tekstformat 0x4079BC48 kobler sju flagg til konkrete navn:
+*TST? wrapper ID 11 → 0x4053A574. Acquisition 0x405C9408 → 0x4056F3D8 (0A) → 0x40587B2C. Decodes twelve BE16 values and scales to floats at 0x40A388E0+4i, status flags 0x40A38914+i. Format 0x4079BC48 maps seven flags to names:
 
-| i | RX-bytepar | Navn brukt av *TST? | Floatadresse | Flaggadresse |
+| i | RX byte pair | Name | Float address | Flag address |
 |---:|---|---|---|---|
 | 0 | 1,2 | OppRef | 0x40A388E0 | 0x40A38914 |
 | 1 | 4,5 | VmonTrig | 0x40A388E4 | 0x40A38915 |
 | 2 | 7,8 | ImonTrig | 0x40A388E8 | 0x40A38916 |
-| 3 | 10,11 | Ikke navngitt her | 0x40A388EC | 0x40A38917 |
+| 3 | 10,11 | Unnamed | 0x40A388EC | 0x40A38917 |
 | 4 | 13,14 | OcpRef | 0x40A388F0 | 0x40A38918 |
 | 5 | 16,17 | OvpRef | 0x40A388F4 | 0x40A38919 |
 | 6 | 25,26 | Temp1 | 0x40A388F8 | 0x40A3891A |
 | 7 | 28,29 | Temp2 | 0x40A388FC | 0x40A3891B |
-| 8 | 31,32 | Ikke navngitt her | 0x40A38900 | 0x40A3891C |
-| 9 | 34,35 | Ikke navngitt her | 0x40A38904 | 0x40A3891D |
-| 10 | 37,38 | Ikke navngitt her | 0x40A38908 | 0x40A3891E |
-| 11 | 40,41 | Ikke navngitt her | 0x40A3890C | 0x40A3891F |
+| 8 | 31,32 | Unnamed | 0x40A38900 | 0x40A3891C |
+| 9 | 34,35 | Unnamed | 0x40A38904 | 0x40A3891D |
+| 10 | 37,38 | Unnamed | 0x40A38908 | 0x40A3891E |
+| 11 | 40,41 | Unnamed | 0x40A3890C | 0x40A3891F |
 
-OPP/OCP/OVP trolig overpower/overcurrent/overvoltage reference;
-de fysiske koblingene, enhetene og tersklene er ikke dokumentert her.
-Ikke alle 46 byte er tolket. Ikke en oppfordring til å endre
-beskyttelsesgrenser eller sende interne rammer.
+OPP/OCP/OVP likely overpower/overcurrent/overvoltage references; physical connections and units unresolved. CALIBRATION.md documents the subsequent scale/threshold analysis. Not all 46 bytes interpreted, and this is not a recommendation to change protection or send internal frames.
 
-## 5. Settpunktkoden (delvis kartlagt)
+## 5. Setpoint code (partially mapped)
 
-| SCPI-familie | Wrapper-handler | Neste relevante rutine |
+| SCPI family | Handler | Relevant subsequent function |
 |---|---|---|
-| SOUR:CURR:LEV:IMM | 0x4053BF30 | 0x40563E68 (én mode-gren), 0x4055FE6C annen gren |
+| SOUR:CURR:LEV:IMM | 0x4053BF30 | 0x40563E68 (mode branch), 0x4055FE6C other |
 | SOUR:VOLT:LEV:IMM | 0x4054027C | 0x40560254 |
 | SOUR:RES:LEV:IMM | 0x40540CF8 | 0x40560788 |
 | SOUR:POW:LEV:IMM | 0x405417B8 | 0x40560A18, 0x40560A4C |
 
-Strømkode 0x40563E68 regner om settpunktet og kaller validerings/
-konverteringsrutiner før den kaller opcode-04-funksjonen (0x40563F6C).
-Spenningskoden 0x40560254 kaller 0x4056C98C (opcode 03) ved 0x40560464.
-R/P-baner inkluderer flyttallsdivisjon. Dette er funn i
-applikasjonskoden, ikke en karakterisering av lukket sløyfe eller en
-komplett registeroversikt. Kalibrerings- og vernefunksjoner er ikke endret.
+Current code 0x40563E68 validates/converts before opcode 04 call at 0x40563F6C. Voltage 0x40560254 calls opcode 03 (0x4056C98C) at 0x40560464. R/P paths include float division. These application code observations are not a closed-loop characterization or full register map. Calibration/protection functions have not been altered.
 
-## 6. Webserverens statiske ressurser (B)
+## 6. Static web-server resources (B)
 
-30 deskriptorer à 24 byte ved 0x40A2FBA4–0x40A2FE73:
-ID, pathname-peker, ressurspointer, lengde, callback-peker, felt5 (null).
-6 CSS, 7 HTML, 15 JPEG og 2 XML/XSD-navngitte ressurser. Alle 15 JPEG-filer
-ble dekodet med Pillow. Ressurslengder er eksakt fra katalogen. To XML/XSD-
-ressurser avvises som ikke velformet XML i standardparser; dette kan være
-maldata som trenger substitusjon eller encoding. De er ikke reparert.
-Callback-pekere: NetworkSettings 0x4070CEAC, NetworkStatus 0x4070C904,
-WelcomePage 0x4070C3F4. Ikke analysert HTTP-sikkerhet eller live server.
-Katalogen er dokumentert i web_resources.csv (SHA-256 per objekt).
-Ingen original grafikk, HTML eller dekodede firmwareblokker distribuert.
+30 × 24-byte descriptors at 0x40A2FBA4–0x40A2FE73: ID, pathname pointer, resource pointer, length, callback pointer, field5 (zero). 6 CSS, 7 HTML, 15 JPEG, 2 XML/XSD-named resources. All 15 JPEGs decoded in Pillow. Resource lengths derive from table. XML/XSD files were rejected as malformed by standard parser, potentially templates requiring substitution/encoding; not repaired. Callbacks NetworkSettings 0x4070CEAC, NetworkStatus 0x4070C904, WelcomePage 0x4070C3F4. No HTTP security/live-server analysis. evidence/runtime/web_resources.csv includes per-object SHA-256. Original graphics, HTML and firmware blocks are not redistributed.
 
-## 7. Reproduksjon og videre arbeid
+## 7. Reproduction and further work
 
-Kjør i dokumentasjonspakken:
+```sh
+python tools/analyze_runtime.py DL3000_Firmware_Update_v1.05.zip -o evidence_local/runtime
 ```
-python tools/analyze_runtime.py DL3000_Firmware_Update_v1.05.zip -o runtime_evidence
-```
-Capstone er valgfritt, men nødvendig for de automatiske serielle
-kandidatindeksene. --extract kan lokalt materialisere initialiserte segmenter
-og webressurser fra din egen firmware. Ingen flashing, skrivekommandoer,
-nettverkstilkobling eller produktspesifikke omgåelser inngår. Skriptet
-kontrollerer input-SHA og output-lengder samt CRC-tabell og ressursformat.
 
-Ghidra: importer originalpayload på 0x40000000, ARM little-endian.
-Opprett minneblokker for de to init-segmentene og de nullstilte områdene
-i minnekartet. Bruk faktiske bytes for init-segmentene, BSS som
-uninitialized. Sett TMode på Thumb-funksjoner (f.eks. 0x407799F0).
-Importer runtime_labels.csv via ImportDL3000Labels.py; dataetiketter
-uten mapped region hoppes over. Ikke runtime-testet i Ghidra.
+Capstone optional but needed for automatic serial candidate indices. --extract locally materializes initialized segments and web resources from the supplied firmware. No flashing, write commands, network connection or product bypass. Checks input hash, output lengths, CRC table and resource format.
 
-Videre prioritert: koble analogkortets faktiske ADC/DAC/FPGA-pinner
-til seriemottakeren fra kretskortbilder eller egen passiv måling; avklar fysisk lagringsmedium for /user/ (leserutinen er kartlagt i revisjon 3);
-kartlegg diagnosekanalene mot fysiske noder. Ingen nøyaktig FPGA-bitstream,
-verifisert komponent-pinout for målekjeden eller originalt kretsskjema
-er rekonstruert i denne runden.
+Ghidra: import payload at 0x40000000 ARM LE. Create memory blocks for two initialized segments and three zeroed regions, actual bytes for initialized segments and uninitialized BSS. Set TMode on Thumb functions (e.g., 0x407799F0); import runtime_labels.csv using ImportDL3000Labels.py. Unmapped data labels are skipped; not runtime-tested in Ghidra.
+
+Further priorities: trace PCB ADC/DAC/FPGA pins to serial receiver, resolve physical /user/ storage (reader is mapped in revision 3), and identify diagnostic nodes. No FPGA bitstream, verified full component pinout or original schematic has been recovered.
