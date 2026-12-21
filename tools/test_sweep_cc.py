@@ -62,6 +62,29 @@ class SweepTest(unittest.TestCase):
             self.assertEqual(self.state[cc.RANGE+'?'], '60')
             self.assertEqual(self.state[cc.LEVEL+'?'], '0')
 
+    def test_detailed(self):
+        self.state[cc.lan.CODES[1]] = '0,0'
+        cc.sweep(self.io, 0, self.report, detailed=True)
+        points = [(s['range_A'], s['set_point']) for s in self.report['samples']]
+        self.assertEqual(points, cc.DETAILED)
+        self.assertIn((60, 60), points)
+        self.assertIn((6, 5.999), points)
+        self.assertIn((60, 6.001), points)
+        self.assertTrue(all(0 <= level <= r for r, level in points))
+        self.assertEqual(self.state[cc.LEVEL+'?'], '0')
+        self.assertEqual(self.state[cc.RANGE+'?'], '60')
+        self.assertEqual(self.report['dac_reference_1035_counts_per_A']['60']['signed_peak_counts'],
+                         -62100)
+
+    def test_interrupt(self):
+        def interrupt(cmd):
+            if cmd == cc.LEVEL + ' 5.999':
+                raise KeyboardInterrupt
+            return self.io(cmd)
+        self.assertRaises(KeyboardInterrupt, cc.sweep, interrupt, 0, self.report, True)
+        self.assertFalse(self.report.get('complete'))
+        self.assertEqual(self.report['samples'][-1]['set_point'], 5.99)
+
     def test_sequence(self):
         for initial in ('6', '60'):
             self.state[cc.RANGE+'?'] = initial

@@ -211,3 +211,15 @@ All input and transient checks returned 0. The instrument reported CC and WAV th
 The cached current DAC code follows the programmed setpoint even with input disabled. Both ranges gave (5175 − 1035) / (5 − 1) = 1035 counts per programmed ampere between these points. At zero the observed code was 1, one count above the extrapolated line. More low-level points are needed to distinguish rounding, offset and a minimum code. Equal cached codes do not establish identical analog gain or current accuracy.
 
 The CC pair stayed at 32961 and 32898. Both calibration range replies stayed HIGH. The current ADC spanned 36 counts with one observation per point. A repeated sweep in alternating order would help separate time drift from setpoint effects.
+
+### Detailed sweep up to 60 A
+
+Disconnect the source from the load terminals before running this experiment. Leave the input and transient function OFF. Avoid front-panel changes and other controllers. An interrupted run can leave a high programmed level in place. Verify zero before reconnecting.
+
+```sh
+python tools/sweep_cc.py 192.168.1.50 --detailed
+```
+
+The optional 76-point sequence takes about four minutes at the default three-second delay. Without the flag the original five points are used. Both ranges include a common grid from zero through 6 A. The 14/15 and 28/29 mA pairs straddle predicted half-count and whole-count transitions in the fractional part of the 1035 counts/A model. The high range adds points above 6 A through 60 A. Selected descending points check repeatability. Each level and range must read back as requested. A mismatch stops the run and preserves the traffic log.
+
+Each sample includes `dac_delta_counts`, the cached current DAC code minus 1035 times the setpoint in amperes. The per-range summary reports the signed deviation with greatest magnitude, including zero. This is a comparison with a two-point reference from one instrument. It cannot measure analog accuracy. The detailed sequence has been tested in simulation only.

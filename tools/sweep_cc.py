@@ -10,11 +10,34 @@ import time
 import read_cal_lan as lan
 
 POINTS = [(6, 0), (6, 1), (6, 5), (60, 1), (60, 5)]
+# Use integer milliamps to avoid cumulative floating-point step errors.
+COMMON_MA = (0, 1, 2, 3, 4, 5, 10, 14, 15, 20, 28, 29, 30, 50, 100, 250,
+             500, 1000, 2000, 3000, 4000, 5000, 5900, 5990, 5999, 6000)
+HIGH_MA = (6001, 6010, 6100, 7500, 10000, 15000, 20000, 25000, 30000,
+           35000, 40000, 45000, 50000, 55000, 59000, 59999, 60000)
+DETAILED = ([(6, m / 1000) for m in COMMON_MA] +
+            [(60, m / 1000) for m in COMMON_MA + HIGH_MA] +
+            [(60, 30), (60, 6), (60, 1), (60, 0),
+             (6, 6), (6, 1), (6, 0)])
 LEVEL = ':SOUR:CURR:LEV:IMM'
 RANGE = ':SOUR:CURR:RANG'
 
 
-def sweep(io, delay, report):
+def summarize(samples):
+    """Compare cached DAC values with the earlier 1 A to 5 A slope."""
+    result = {}
+    for r in (6, 60):
+        points = [s for s in samples if s['range_A'] == r]
+        if not points:
+            continue
+        errors = [s['values'][lan.CODES[1]][0] - 1035 * s['set_point'] for s in points]
+        peak = max(range(len(points)), key=lambda i: abs(errors[i]))
+        result[str(r)] = dict(count=len(points), peak_at_A=points[peak]['set_point'],
+                              signed_peak_counts=round(errors[peak], 4))
+    return result
+
+
+def sweep(io, delay, report, detailed=False):
     def guard(prepare=False):
         for q, expected in [(':SOUR:INP:STAT?', ('0', 'OFF')),
                             (':SOUR:TRAN:STAT?', ('0', 'OFF')),
@@ -48,8 +71,10 @@ def sweep(io, delay, report):
     report['initial_range_A'] = int(original)
     report['initial_level_A'] = io(LEVEL+'?')
     active = int(original)
-    for r, level in POINTS:
-        print(f'Range {r} A, setpoint {level} A', flush=True)
+    points = DETAILED if detailed else POINTS
+    report['planned_points'] = len(points)
+    for index, (r, level) in enumerate(points, 1):
+        print(f'[{index}/{len(points)}] Range {r} A, setpoint {level} A', flush=True)
         if active != r:
             guard()
             io(f'{LEVEL} 0')
@@ -60,13 +85,16 @@ def sweep(io, delay, report):
             verify(r, 0)
             active = r
         guard()
+        if float(io(RANGE+'?')) != r or not 0 <= level <= r:
+            raise ValueError('Range changed or setpoint outside range')
         io(f'{LEVEL} {level}')
         time.sleep(delay)
         verify(r, level)
         values = {q: lan.parse(q, io(q)) for q in (*lan.CODES, lan.PAIR, lan.SINGLE, *lan.RANGES)}
         verify(r, level)
         report['samples'].append(dict(utc=datetime.now(timezone.utc).isoformat(),
-                                      range_A=r, set_point=level, values=values))
+                                      range_A=r, set_point=level, values=values,
+                                      dac_delta_counts=round(values[lan.CODES[1]][0] - 1035 * level, 4)))
         print('ADC', values[lan.CODES[0]], 'DAC', values[lan.CODES[1]])
     io(f'{LEVEL} 0')
     time.sleep(delay)
@@ -75,12 +103,15 @@ def sweep(io, delay, report):
         io(f'{RANGE} {int(original)}')
         time.sleep(delay)
         verify(original, 0)
+    report['dac_reference_1035_counts_per_A'] = summarize(report['samples'])
     report['complete'] = True
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('host')
+    parser.add_argument('--detailed', action='store_true',
+                        help='Program up to 60 A with input OFF. Disconnect the source first.')
     parser.add_argument('--delay', type=float, default=3, help='Seconds after each change')
     parser.add_argument('--port', type=int, default=5555)
     args = parser.parse_args()
@@ -102,12 +133,15 @@ def main():
                             raise ValueError(f'Invalid reply to {command}')
                         event['reply'] = raw.decode('ascii').strip()
                         return event['reply']
-                sweep(io, args.delay, report)
+                sweep(io, args.delay, report, args.detailed)
         except (OSError, ValueError, KeyboardInterrupt) as exc:
             report['error'] = str(exc) or 'Interrupted'
             raise SystemExit(f"Stopped: {report['error']}. Check range and level before enabling input.")
         finally:
             json.dump(report, log, indent=2)
+    for r, stats in report['dac_reference_1035_counts_per_A'].items():
+        print(f"{r} A range: largest deviation from 1035 counts/A "
+              f"{stats['signed_peak_counts']:+g} counts at {stats['peak_at_A']} A")
     print('Done. Input OFF, setpoint 0 A, original range restored.')
 
 
