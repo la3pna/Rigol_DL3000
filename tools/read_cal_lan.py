@@ -1,0 +1,105 @@
+"""Read a partial DL3000 calibration snapshot via raw SCPI over TCP."""
+import argparse
+import json
+import math
+from datetime import datetime, timezone
+from pathlib import Path
+import socket
+import sys
+
+from dl3000_read import calibration
+
+ID = '*IDN?'
+PAIR = ':CAL:BIAS:CCOF?'
+SINGLE = ':CAL:OFFS?'
+DIAG = ':CAL:DATA:GET?'
+POINTS = tuple(f':CAL:{unit}? {mode},{axis},{i}'
+               for unit, modes in [('ADC', ('CC','CV')), ('DAC', ('CC','CV','CR'))]
+               for mode in modes for axis in 'XY' for i in (0,1))
+
+
+def parse(query, reply):
+    if query == ID:
+        fields = reply.upper().split(',')
+        if (len(fields) < 4 or 'RIGOL' not in fields[0] or
+                fields[1].strip() not in ('DL3021','DL3021A','DL3031','DL3031A')):
+            raise ValueError('Unexpected instrument identity')
+        return reply
+    fields = reply.split(',')
+    count = {PAIR: 2, DIAG: 12}.get(query, 1)
+    if len(fields) != count:
+        raise ValueError('Unexpected field count')
+    if query in (PAIR, SINGLE):
+        result = [int(x) for x in fields]
+        if any(not 0 <= x <= 65535 for x in result):
+            raise ValueError('Offset outside uint16 range')
+    else:
+        result = [float(x) for x in fields]
+        if not all(map(math.isfinite, result)):
+            raise ValueError('Nonfinite response')
+    return result if count > 1 else result[0]
+
+
+def capture(host, port, timeout, output, points=False, diagnostics=False, local=None):
+    expect = list(calibration(local.read_bytes())['tail_u16']) if local else None
+    commands = [ID, PAIR, SINGLE]
+    if points:
+        commands.extend(POINTS)
+    if diagnostics:
+        commands.append(DIAG)
+    report = dict(utc=datetime.now(timezone.utc).isoformat(), host=host, port=port,
+                  full_backup=False, complete=False, replies={}, values={})
+    values = report['values']
+    with output.open('x', encoding='utf8') as f:
+        try:
+            with socket.create_connection((host, port), timeout) as sock, sock.makefile('rb') as stream:
+                for query in commands:
+                    report['pending'] = query
+                    sock.sendall((query+'\r\n').encode('ascii'))
+                    raw = stream.readline(4097)
+                    if len(raw) > 4096 or not raw.endswith(b'\n'):
+                        raise ValueError('Oversized, missing or incomplete reply')
+                    reply = raw.decode('ascii').strip()
+                    report['replies'][query] = reply
+                    values[query] = parse(query, reply)
+                    if query == PAIR and expect is not None:
+                        report['local_tail_matches'] = values[PAIR] == expect
+                    if query == SINGLE and values[SINGLE] != values[PAIR][0]:
+                        raise ValueError('Offset readings disagree')
+            del report['pending']
+            report['complete'] = True
+        except (ValueError, OSError) as exc:
+            report['error'] = str(exc)
+            raise
+        finally:
+            json.dump(report, f, indent=2, allow_nan=False)
+            f.write('\n')
+    return report
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('host')
+    p.add_argument('--port', type=int, default=5555)
+    p.add_argument('--timeout', type=float, default=4)
+    p.add_argument('--points', action='store_true', help='Include 20 working values')
+    p.add_argument('--diagnostics', action='store_true', help='Include cached diagnostic fields')
+    p.add_argument('--compare', type=Path, help='Compare two words with a local CRC-checked CalData file')
+    p.add_argument('-o','--output', type=Path, default=Path(datetime.now(timezone.utc).strftime('dl3000_%Y%m%dT%H%M%S%fZ.json')))
+    a = p.parse_args()
+    if not 1 <= a.port <= 65535 or not 0 < a.timeout <= 300:
+        p.error('Invalid port or timeout')
+    try:
+        r = capture(a.host,a.port,a.timeout,a.output,a.points,a.diagnostics,a.compare)
+    except (ValueError,OSError) as e:
+        sys.exit(f'Capture failed: {e}. Output path: {a.output}')
+    print('Partial calibration snapshot:', a.output)
+    print('Offsets 0xCFE and 0xD00:', *r['values'][PAIR])
+    if a.compare:
+        print('Both words match local file:', r['local_tail_matches'])
+        if not r['local_tail_matches']:
+            sys.exit(2)
+
+
+if __name__ == '__main__':
+    main()

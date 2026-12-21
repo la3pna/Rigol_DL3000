@@ -1,0 +1,54 @@
+# Read calibration fields over Ethernet
+
+The reader captures two live calibration words and optionally reads working points and diagnostic values. **This is a partial snapshot.** No complete export of the 3,332-byte CalData record has been identified in the v1.05 SCPI tree. The snapshot cannot restore an instrument or establish calibration accuracy.
+
+## Usage
+
+Use Python 3.9+ from the repository root. Replace the example IP with the instrument's LAN address. The tool uses only the standard library and the adjacent dl3000_read.py module.
+
+```sh
+python tools/read_cal_lan.py 192.168.1.50 -o offsets.json
+python tools/read_cal_lan.py 192.168.1.50 --points --diagnostics -o extended.json
+python tools/read_cal_lan.py 192.168.1.50 --compare CalData.txt -o comparison.json
+python tools/test_cal_lan.py
+```
+
+Raw TCP defaults to port 5555 from the embedded LXI XML. Use --port or --timeout (seconds) as needed. Commands end with CR LF. Replies must end with LF or CR LF. No VISA dependency. Only explicitly listed queries are issued. The tool never starts calibration, saves settings, clears status, runs self-test or changes input state.
+
+The first query is *IDN?. A Rigol DL3021, DL3021A, DL3031 or DL3031A identity is required. The firmware version is recorded but not enforced. The analysis applies to v1.05 only. Internal queries may be unavailable in normal operation or on other firmware. No physical unit has been tested. Use an idle instrument. If a query times out, check the pending field, LAN configuration and raw socket availability. The reader stops on error to avoid associating a delayed reply with a later query.
+
+Output is a new JSON file with timestamp, host, replies, parsed values and completion status. Existing files are never overwritten. A failed session can leave partial JSON. The complete flag refers to requested queries only. The identity can contain the serial number, so keep snapshots private. With --compare, the existing offline decoder checks local record length, CRC and floating-point validity, then compares only the two words. Exit code 2 indicates disagreement after a completed comparison. A match does not verify the remaining bytes or device identity.
+
+## Evidence from the v1.05 ARM image
+
+Addresses below are RAM addresses. See [the SCPI tree](evidence/scpi_commands.csv), [wrapper calls](evidence/scpi_direct_calls.csv) and [record layout](CALIBRATION.md).
+
+| Query | ID | Wrapper → implementation | Returned data |
+|---|---:|---|---|
+| CAL:BIAS:CCOF? | 239 | 0x40533EB0 → 0x40546D4C | Two unsigned halfwords formatted as decimal integers |
+| CAL:OFFS? | 214 | 0x405332A0 → 0x40545E78 | Independent read of first word |
+| CAL:ADC? | 220 | 0x40533644 → 0x405463EC | One working float per query |
+| CAL:DAC? | 217 | 0x405333D4 → 0x40546040 | One working float per query |
+| CAL:DATA:GET? | 236 | 0x40533D88 → 0x40546B78 | Twelve cached diagnostic floats |
+
+The two LDRH instructions at 0x40546D60 and 0x40546D68 read 0x40A3882A and 0x40A3882C. Subtracting the calibration base 0x40A37B2C gives 0xCFE and 0xD00. The format at 0x40818990 is %d,%d. The alternate path loads the first halfword at 0x40545E88 with format %d. Defaults of 0x8082 are possible. These are live RAM values. Their equality to persistent storage requires independent checking.
+
+### Optional working points
+
+The ADC and DAC wrappers accept three arguments. The implementation compares mode and X/Y strings and checks index below two. Example query syntax inferred from the parser is `:CAL:ADC? CC,X,0`. For each row below the tool reads indices 0 and 1 from both axes. Addresses are offsets from **0x40A020A8** plus four times index. This is separate from the active coefficient arrays. The fields may contain defaults or stale session values.
+
+| Query | Mode | X offset | Y offset |
+|---|---|---|---|
+| ADC | CC | 0x1F4 | 0x26C |
+| ADC | CV | 0x6A4 | 0x71C |
+| DAC | CC | 0x014 | 0x08C |
+| DAC | CV | 0x3D4 | 0x488 |
+| DAC | CR | 0x884 | 0x8D4 |
+
+### Diagnostic ordering
+
+CAL:DATA:GET? formats twelve %f values at 0x40546CB0 using format 0x407A04D8. The source is the diagnostic cache at 0x40A388E0. The first load at 0x40546B88 uses +0x28, and 0x40546BE8 also uses +0x28. Thus the zero-based cache indices in reply order are **10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11**. The first value cannot be assumed to be OppRef. The query does not refresh the cache in this handler. See [diagnostics](CALIBRATION.md) for index meanings.
+
+## Validation scope
+
+Four local tests cover successful extended capture, refusal to overwrite, wrong instrument identity, inconsistent offsets, malformed fields and nonfinite values. The simulator validates client behavior. Actual query availability, field freshness, transport framing and persistence still require instrument confirmation.

@@ -1,11 +1,12 @@
 # Rigol DL3000 firmware and hardware research
 
-Independent reverse engineering of the Rigol DL3000 series, firmware **v1.05**, revision 4 (2026-12-21). Focus: construction, internal architecture, measurement, regulation and reproducible analysis. All current reports and navigation are in English.
+Independent reverse engineering of the Rigol DL3000 series, firmware **v1.05**, revision 5 (2026-12-21). Focus: construction, internal architecture, measurement, regulation and reproducible analysis. All current reports and navigation are in English.
 
 ## Documentation
 
 | Document | Contents |
 |---|---|
+| [Ethernet calibration reader](ETHERNET.md) | Read two live calibration words, optional ADC/DAC working values and diagnostics |
 | [Main technical report](FIRMWARE.md) | Firmware container, processor, memory map, MQX, SCPI and sources |
 | [Hardware](HARDWARE.md) | PCB photographs (source links), component observations and architecture |
 | [Runtime and SPI](RUNTIME_SPI.md) | Startup data, CRC, internal transport, measurement buffers |

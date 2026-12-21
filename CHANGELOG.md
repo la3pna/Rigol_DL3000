@@ -1,4 +1,9 @@
 # Analysis history
+## Revision 5 – 2026-12-21
+
+- Added a read-only Ethernet calibration snapshot tool and loopback tests.
+- Traced both live offset words, twenty working values and the diagnostic reply ordering.
+
 
 ## Revision 4 – 2026-12-21
 

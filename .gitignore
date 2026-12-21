@@ -9,3 +9,4 @@ extracted/
 evidence_local/
 verify/
 runtime_evidence/
+dl3000_*.json
