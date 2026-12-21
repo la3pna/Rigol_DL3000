@@ -15,7 +15,7 @@ python tools/test_cal_lan.py
 
 Raw TCP defaults to port 5555 from the embedded LXI XML. Use --port or --timeout (seconds) as needed. Commands end with CR LF. Replies must end with LF or CR LF. No VISA dependency. Only explicitly listed queries are issued. The tool never starts calibration, saves settings, clears status, runs self-test or changes input state.
 
-The first query is *IDN?. A Rigol DL3021, DL3021A, DL3031 or DL3031A identity is required. The firmware version is recorded but not enforced. The analysis applies to v1.05 only. Internal queries may be unavailable in normal operation or on other firmware. No physical unit has been tested. Use an idle instrument. If a query times out, check the pending field, LAN configuration and raw socket availability. The reader stops on error to avoid associating a delayed reply with a later query.
+The first query is *IDN?. A Rigol DL3021, DL3021A, DL3031 or DL3031A identity is required. The firmware version is recorded but not enforced. The analysis applies to v1.05 only. Internal queries may be unavailable in normal operation or on other firmware. A user capture confirms the basic queries on a DL3031A running 00.01.05.00.01 over TCP port 5555. The optional queries still need hardware validation. Use an idle instrument. If a query times out, check the pending field, LAN configuration and raw socket availability. The reader stops on error to avoid associating a delayed reply with a later query.
 
 Output is a new JSON file with timestamp, host, replies, parsed values and completion status. Existing files are never overwritten. A failed session can leave partial JSON. The complete flag refers to requested queries only. The identity can contain the serial number, so keep snapshots private. With --compare, the existing offline decoder checks local record length, CRC and floating-point validity, then compares only the two words. Exit code 2 indicates disagreement after a completed comparison. A match does not verify the remaining bytes or device identity.
 
@@ -52,3 +52,11 @@ CAL:DATA:GET? formats twelve %f values at 0x40546CB0 using format 0x407A04D8. Th
 ## Validation scope
 
 Four local tests cover successful extended capture, refusal to overwrite, wrong instrument identity, inconsistent offsets, malformed fields and nonfinite values. The simulator validates client behavior. Actual query availability, field freshness, transport framing and persistence still require instrument confirmation.
+
+## Hardware confirmation and offset selection
+
+One DL3031A capture contained exactly three successful queries. The first integer returned by CAL:BIAS:CCOF? agreed with CAL:OFFS?. It differed from the startup default while the second matched that default. This observation establishes neither persistent file contents nor measurement accuracy. The capture and instrument identifiers are excluded.
+
+Both words initialize to 0x8082 at 0x4058673C–0x40586758. The ARM routine at 0x40575D34 compares the byte at CC configuration base 0x40A35224 + 0x14 with the first byte at 0x40A3894C. Equality selects the second offset (record +0xD00) at 0x40575D50. Otherwise it selects the first (+0xCFE) at 0x40575D60. Both paths call 0x4056CBC8, which passes the selected word and selector zero to 0x4056CAA4. The latter serializes opcode 02, selector, high byte, low byte and CRC. This describes internal ARM behavior only. The LAN reader never transmits internal frames.
+
+This supports two selectable CC offsets. Physical range assignment and the conversion from code counts to amperes remain unresolved. CAL:OFFS? always reads the first word regardless of the branch above.
