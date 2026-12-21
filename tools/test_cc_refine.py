@@ -26,6 +26,13 @@ class Refinement(unittest.TestCase):
                          samples=[dict(range_A=60, set_point=x, values={cc.lan.CODES[1]: [x, 0]})
                                   for x in (0, 30, 60)])
 
+    def test_unique_gaps(self):
+        from cc_refine import unique_gap_probes
+        points = [(x, 0) for x in (56, 62, 177, 180, 181, 500)]
+        cuts = {1: {1}, 2: {2, 3}, 3: {3}, 4: {4}, 5: {5}}
+        self.assertEqual(unique_gap_probes(points, cuts),
+                         {57, 58, 59, 60, 61, 178, 179, 340})
+
     def test_neighbors(self):
         from cc_refine import neighbors
         self.assertEqual(neighbors({175}, {175, 174}),

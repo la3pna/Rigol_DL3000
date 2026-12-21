@@ -71,6 +71,21 @@ def neighbors(anchors, known):
     return result
 
 
+def unique_gap_probes(points, cuts, limit=12):
+    """Fill narrow unanimous cut gaps first, bisect larger ones."""
+    gaps = sorted((points[i][0] - points[i-1][0], points[i-1][0])
+                  for indices in cuts.values() if len(indices) == 1 for i in indices)
+    result = set()
+    for width, start in gaps:
+        if len(result) >= limit:
+            break
+        if width - 1 <= limit - len(result):
+            result.update(range(start + 1, start + width))
+        else:
+            result.add(start + width // 2)
+    return result
+
+
 def plan(data, verbose=True):
     if not data.get('complete') or not data.get('identity'):
         raise ValueError('A complete identified DL3031A sweep is required')
@@ -104,6 +119,7 @@ def plan(data, verbose=True):
     if verbose:
         print('Repeat influential levels (mA):', sorted(selected))
     selected.update(neighbors(selected, set(codes)))
+    selected.update(unique_gap_probes(points, cuts))
     for a, b in sorted(all_gaps, key=lambda g: (g not in gaps, g[0]-g[1])):
         if b-a >= 2:
             selected.add((a+b)//2)

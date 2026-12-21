@@ -298,3 +298,9 @@ Omitting any one of 0.175, 13.75, 23.75, 32.5 or 50 A reduces the minimum to sev
 All five interior repeats matched earlier codes (175 mA → 181, 13.75 A → 14230, 23.75 A → 24582, 32.5 A → 33643, 50 A → 51773). The previous candidate predicted 21 of 27 unseen codes exactly. All six misses were one count. The new fit reproduces all 165 distinct 60 A levels including the binary32 check. The minimum remains eight pieces with 207441 possible partitions.
 
 Only removing 175 mA reduces the minimum piece count. This does not identify a firmware threshold. The planner now reserves up to ten interior slots to probe unmeasured neighbors of influential levels at offsets of 1, 2, 5, 10 and 20 mA. For this capture the next batch contains 31 new levels, a 175 mA repeat and three endpoint checks. Disconnect the source and leave the input off before running the sweep.
+
+### Fifth refinement and shared cut intervals
+
+The 35-point batch completed with input and transient checks at zero. The previous model predicted 23 of 31 new codes exactly and missed the other eight by one count each. The new fit replays 196 distinct 60 A levels including binary32 checks. All 1,732,804 minimum nine-piece partitions place the first two cuts in the 56–62 and 177–180 mA gaps. These are conditional model results. The 155–195 mA samples alone admit one affine piece. In particular, 173 through 177 mA produced consecutive codes 179 through 183.
+
+The planner now fills narrow gaps shared by every minimum partition before adding general midpoints. The next batch includes 57–61, 178 and 179 mA and repeats 29.375, 31.875 and 34.375 A. Removing any one of those three high-current levels reduces the minimum to eight pieces. The run still programs up to 60 A with the source disconnected and input OFF.
