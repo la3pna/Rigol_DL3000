@@ -2,9 +2,11 @@
 import argparse
 from fractions import Fraction as F
 import json
+import struct
 from pathlib import Path
 
 from analyze_cc import segments
+from cc_refine import pivotal_levels
 
 SCALE = 65535 / F('63.37877')
 
@@ -40,6 +42,26 @@ def predict(model, x):
             return int(SCALE * (x-b) / a)
 
 
+def binary32(value):
+    return struct.unpack('<f', struct.pack('<f', float(value)))[0]
+
+
+def diagnostics(model, levels):
+    """Test arithmetic sensitivity and identify levels supporting the piece count."""
+    points = sorted(levels.items())
+    pivotal = [float(x) for x in pivotal_levels(points, len(model))]
+    print('Levels reducing minimum piece count when omitted (A):', pivotal)
+    errors = []
+    for left, right, a, b in model:
+        for x, y in points:
+            if left <= x <= right:
+                delta = binary32(binary32(x) - binary32(b))
+                code = int(binary32(delta / binary32(a)) * float(SCALE))
+                if code != y:
+                    errors.append((float(x), code-y))
+    print('Binary32 replay misses (A, predicted minus observed):', errors)
+
+
 def analyze(d):
     if not d['complete']:
         raise ValueError('Incomplete capture')
@@ -62,6 +84,7 @@ def analyze(d):
     if any(predict(model, x) != y for x, y in all_levels.items()):
         raise ValueError('Fit failed replay')
     print('In-sample matches:', len(all_levels))
+    diagnostics(model, all_levels)
 
 
 if __name__ == '__main__':

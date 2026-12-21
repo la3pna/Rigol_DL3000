@@ -1,5 +1,6 @@
 """Plan the next input-off batch using all minimum-piece partitions."""
 from fractions import Fraction
+from analyze_cc import segments
 
 
 def partitions(points):
@@ -49,6 +50,12 @@ def partitions(points):
     return cost[n], ways[n], cuts
 
 
+def pivotal_levels(points, count):
+    """Return levels whose removal reduces the minimum affine piece count."""
+    return [x for i, (x, _) in enumerate(points)
+            if len(list(segments(points[:i] + points[i+1:]))) < count]
+
+
 def plan(data, verbose=True):
     if not data.get('complete') or not data.get('identity'):
         raise ValueError('A complete identified DL3031A sweep is required')
@@ -76,10 +83,14 @@ def plan(data, verbose=True):
             print(f'Cut {k} candidate gaps (mA):', intervals)
     # Prioritize possible boundaries, then check wide interiors for missed curvature.
     all_gaps = [(a[0], b[0]) for a, b in zip(points, points[1:])]
-    selected = set()
+    rational = [(Fraction(x), y) for x, y in points]
+    selected = {int(x) for x in pivotal_levels(rational, count) if 0 < x < 60000}
+    selected = set(sorted(selected)[:8])
+    if verbose:
+        print('Repeat influential levels (mA):', sorted(selected))
     for a, b in sorted(all_gaps, key=lambda g: (g not in gaps, g[0]-g[1])):
         if b-a >= 2:
             selected.add((a+b)//2)
-        if len(selected) == 32:
+        if len(selected) >= 32:
             break
     return [(60, x/1000) for x in [0, *sorted(selected), 60000, 0]]

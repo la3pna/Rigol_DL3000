@@ -286,3 +286,9 @@ The second batch completed 35 points. The earlier 74-level fit predicted 24 of 3
 | 52.5–60 | 0.997270123 | 67.125653 |
 
 For y = trunc(m I + c), use K = 65535 / 63.37877, a = K / m and b = −c / m in amperes. The script prints b in amperes. Full precision coefficients reproduced 106/106 training codes. A separate binary32 check rounding the input, coefficients, difference and quotient before double precision scaling also matched all 106 codes. This tests replay only. Neither physical current accuracy nor the actual stored coefficients or thresholds follow from this fit.
+
+### Third refinement and repeat checks
+
+The 35-point run completed with all input and transient checks at zero. The seven-piece fit matched 24 of 32 new codes exactly. The remaining eight differed by one count each. Fitting all 138 distinct 60 A levels requires eight independent pieces under exact truncation, with 402597 minimum partitions. The new candidate reproduces all 138 codes even when rounding inputs, coefficients, subtraction and division to binary32. This does not verify extrapolation.
+
+Omitting any one of 0.175, 13.75, 23.75, 32.5 or 50 A reduces the minimum to seven pieces. This identifies influential observations, without establishing errors. The fit tool now reports this sensitivity and binary32 replay errors. The refinement planner reserves up to eight of the 32 interior slots for such repeats. For this file it schedules five interior repeats, 27 new points and three endpoint checks. Use the latest complete capture with the same input-off precautions. A different code at a repeated level blocks the next deterministic fit.
