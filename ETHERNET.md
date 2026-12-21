@@ -51,7 +51,7 @@ CAL:DATA:GET? formats twelve %f values at 0x40546CB0 using format 0x407A04D8. Th
 
 ## Validation scope
 
-Four local tests cover successful extended capture, refusal to overwrite, wrong instrument identity, inconsistent offsets, malformed fields and nonfinite values. The simulator validates client behavior. Actual query availability, field freshness, transport framing and persistence still require instrument confirmation.
+Five local tests cover successful extended capture, refusal to overwrite, wrong instrument identity, inconsistent offsets, malformed fields and nonfinite values. The simulator validates client behavior. Actual query availability, field freshness, transport framing and persistence still require instrument confirmation.
 
 ## Hardware confirmation and offset selection
 
@@ -68,3 +68,22 @@ All 20 ADC/DAC working-point queries returned 0.000000 in one completed session.
 The first and eleventh diagnostic values matched exactly, as predicted by the duplicate load of cache index 10. All ten fields with conditional checks were inside the approximate windows in [CALIBRATION.md](CALIBRATION.md). The two remaining positions have no conditional checks here. This snapshot cannot establish the age of the cached samples, the actual OppRef value or absolute calibration accuracy.
 
 The client sets pending immediately before each query. A timeout with zero replies and no pending key indicates failure before the first query. Check the destination host and port before troubleshooting SCPI syntax. An existing output file is a separate local error.
+
+## Optional session flags
+
+Run the following from the repository root, substituting the instrument address.
+
+```sh
+python tools/read_cal_lan.py 192.168.1.50 --flags
+```
+
+The reader first performs the three basic queries. It appends four queries when --flags is supplied, after any optional point and diagnostic requests. Default timestamped filenames avoid overwriting previous captures. Hardware validation of these four additional queries is pending.
+
+| Query | Byte offset from 0x40C0A154 |
+|---|---|
+| CAL:VAL? CC,DAC | 0x01 |
+| CAL:VAL? CC,ADC | 0x02 |
+| CAL:VAL? CV,DAC | 0x05 |
+| CAL:VAL? CV,ADC | 0x06 |
+
+Wrapper 0x40533BF8 passes two arguments to 0x40546918. Mode and converter strings occur at 0x40546CC0, 0x40546D44, 0x40546CC4 and 0x40546CC8. The handler returns 1 when the corresponding byte equals 1, otherwise 0. Session initialization also writes these flags. Neither value establishes the validity of stored calibration or the accuracy of the instrument. No calibration session is started by this reader.

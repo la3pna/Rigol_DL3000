@@ -135,3 +135,36 @@ python tools/dl3000_read.py measure reply08.bin --divisor 25 --cal CalData.txt
 The final example requires confirmed D=25 and matching unit calibration. Without --cal results are uncorrected. For 161-byte replies, grouped raw words/flags are returned without calibration or batch statistics. Reply files begin with echo byte, without time stamps or extra adapter framing. JSON is emitted to stdout; no instrument write/modification code.
 
 check_rev3.py verifies 29 ARM calls, ten initialization loops, scale constants, the entire CRC table and filenames from original firmware, then tests synthetic data in memory. Evidence at evidence/rev3 includes addresses and field maps. Diagnostics and function semantics rely on manually analyzed disassembly. Full emulation, instrument testing and actual CalData/SPI captures remain outstanding.
+
+## From working points to active coefficients
+
+The [verified path table](evidence/cal_paths.csv) links all ten groups to the working arrays. Run the following to reproduce the table from the original ZIP.
+
+```sh
+python tools/check_cal_paths.py DL3000_Firmware_Update_v1.05.zip
+```
+
+The working X and Y columns are relative to 0x40A020A8. The counter column is relative to 0x40C0A154. The last three columns are relative to 0x40A37B2C. The comparison column identifies a call to the zero-difference check in each arithmetic branch.
+
+| Working family | Arithmetic routine | First group | Second group |
+|---|---|---|---|
+| DAC CC | 0x40572C64 | I_set | aux1 |
+| ADC CC | 0x40573340 | I0 | I1 |
+| DAC CV | 0x40573BA0 | V_set_150 | V_set_15 |
+| ADC CV | 0x40574268 | V0 | V1 |
+| DAC CR | 0x40574AA4 | aux2 | aux3 |
+
+The group order follows ascending working addresses. Only the first group of each pair matches the X/Y addresses returned by the five read handlers in [ETHERNET.md](ETHERNET.md). The three auxiliary names are retained for decoder compatibility. Their family associations are established here, while exact physical functions remain open.
+
+For working count c, the arithmetic uses adjacent point indices c−2 and c−1. With i = c−2 the observed calculation is
+
+```text
+dx = X[i+1] - X[i]
+if dx is zero, skip division
+a = (Y[i+1] - Y[i]) / dx
+b = Y[i] - a * X[i]
+```
+
+In the direct store branch, the firmware writes slope and intercept at index i and uses **Y** for the threshold. For example, I_set compares dx at 0x405730E8, divides at 0x40573128 and stores slope, intercept and threshold at 0x405731AC, 0x405731C4 and 0x405731F4. The alternate path at 0x40573240 can copy previous coefficients. The formula alone does not model every branch. The checker verifies the literal bases, counter offsets, arithmetic calls, source offsets and three destination offsets per group.
+
+The available ADC/DAC queries only expose indices 0 and 1 of the first working arrays. A capture with all zero working points gives zero X differences. No slope can be inferred from that capture. The firmware separately reads the persistent record during startup. The four optional session flags cannot recover the missing coefficients.

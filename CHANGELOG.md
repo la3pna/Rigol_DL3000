@@ -1,4 +1,9 @@
 # Analysis history
+## Revision 6 – 2026-12-21
+
+- Linked all ten calibration groups to working arrays and added an offline verifier.
+- Added optional read-only calibration session flags to the Ethernet tool.
+
 ## Revision 5 – 2026-12-21
 
 - Added a read-only Ethernet calibration snapshot tool and loopback tests.

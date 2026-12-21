@@ -13,6 +13,7 @@ ID = '*IDN?'
 PAIR = ':CAL:BIAS:CCOF?'
 SINGLE = ':CAL:OFFS?'
 DIAG = ':CAL:DATA:GET?'
+FLAGS = tuple(f':CAL:VAL? {mode},{unit}' for mode in ('CC','CV') for unit in ('DAC','ADC'))
 POINTS = tuple(f':CAL:{unit}? {mode},{axis},{i}'
                for unit, modes in [('ADC', ('CC','CV')), ('DAC', ('CC','CV','CR'))]
                for mode in modes for axis in 'XY' for i in (0,1))
@@ -25,6 +26,10 @@ def parse(query, reply):
                 fields[1].strip() not in ('DL3021','DL3021A','DL3031','DL3031A')):
             raise ValueError('Unexpected instrument identity')
         return reply
+    if query in FLAGS:
+        if reply not in ('0','1'):
+            raise ValueError('Expected a binary session flag')
+        return int(reply)
     fields = reply.split(',')
     count = {PAIR: 2, DIAG: 12}.get(query, 1)
     if len(fields) != count:
@@ -40,13 +45,15 @@ def parse(query, reply):
     return result if count > 1 else result[0]
 
 
-def capture(host, port, timeout, output, points=False, diagnostics=False, local=None):
+def capture(host, port, timeout, output, points=False, diagnostics=False, local=None, flags=False):
     expect = list(calibration(local.read_bytes())['tail_u16']) if local else None
     commands = [ID, PAIR, SINGLE]
     if points:
         commands.extend(POINTS)
     if diagnostics:
         commands.append(DIAG)
+    if flags:
+        commands.extend(FLAGS)
     report = dict(utc=datetime.now(timezone.utc).isoformat(), host=host, port=port,
                   full_backup=False, complete=False, replies={}, values={})
     values = report['values']
@@ -84,13 +91,14 @@ def main():
     p.add_argument('--timeout', type=float, default=4)
     p.add_argument('--points', action='store_true', help='Include 20 working values')
     p.add_argument('--diagnostics', action='store_true', help='Include cached diagnostic fields')
+    p.add_argument('--flags', action='store_true', help='Read four calibration session flags last')
     p.add_argument('--compare', type=Path, help='Compare two words with a local CRC-checked CalData file')
     p.add_argument('-o','--output', type=Path, default=Path(datetime.now(timezone.utc).strftime('dl3000_%Y%m%dT%H%M%S%fZ.json')))
     a = p.parse_args()
     if not 1 <= a.port <= 65535 or not 0 < a.timeout <= 300:
         p.error('Invalid port or timeout')
     try:
-        r = capture(a.host,a.port,a.timeout,a.output,a.points,a.diagnostics,a.compare)
+        r = capture(a.host,a.port,a.timeout,a.output,a.points,a.diagnostics,a.compare,a.flags)
     except (ValueError,OSError) as e:
         sys.exit(f'Capture failed: {e}. Output path: {a.output}')
     print('Partial calibration snapshot:', a.output)

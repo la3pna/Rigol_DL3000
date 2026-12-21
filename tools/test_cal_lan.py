@@ -22,6 +22,8 @@ class Handler(socketserver.StreamRequestHandler):
                 reply = ','.join(['1']*12)
             else:
                 reply = '0.125'
+            if line.startswith(b':CAL:VAL? '):
+                reply = '1'
             self.wfile.write(reply.encode()+b'\n')
 
 
@@ -48,6 +50,13 @@ class Test(unittest.TestCase):
         self.assertEqual(r['values'][lan.PAIR],[123,456])
         self.assertTrue(r['complete'])
         self.assertRaises(FileExistsError,self.read)
+
+    def test_flags(self):
+        r = lan.capture(*self.s.server_address,2,self.path,flags=True)
+        self.assertEqual(self.s.commands[3:], [b':CAL:VAL? CC,DAC\r\n', b':CAL:VAL? CC,ADC\r\n',
+                                               b':CAL:VAL? CV,DAC\r\n', b':CAL:VAL? CV,ADC\r\n'])
+        self.assertEqual([r['values'][q] for q in lan.FLAGS], [1]*4)
+        self.assertRaises(ValueError,lan.parse,lan.FLAGS[0],'2')
 
     def test_identity(self):
         self.s.identity = 'OTHER,MODEL,TEST,1'
