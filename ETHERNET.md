@@ -159,7 +159,16 @@ For a range comparison, leave the load off and keep the mode, setpoint and termi
 python tools/read_cal_lan.py 192.168.1.50 --operating-range --ranges --codes
 ```
 
-The optional queries below come from static analysis of v1.05. A DL3031A running 00.01.05.00.01 returned `130048,99390` for ADC and `1,0` for DAC at the 6 A operating range. Both calibration range selectors still reported HIGH. This single capture confirms the BOTH query syntax and integer format. Load state was not recorded. The earlier 60 A capture omitted both code queries, so a range comparison remains open. Each JSON array under `values` contains current first and voltage second.
+The optional queries below come from static analysis of v1.05. Two captures on the same DL3031A running 00.01.05.00.01 confirmed both queries with the `BOTH` argument and their integer reply format.
+
+| Operating range | ADC current | ADC voltage | DAC current | DAC voltage |
+|---|---:|---:|---:|---:|
+| 6 A | 130048 | 99390 | 1 | 0 |
+| 60 A | 130065 | 99390 | 1 | 0 |
+
+Only the operating range and cached ADC current changed across the eight replies. Both calibration selectors remained HIGH and the CC offset pair stayed at 32961 and 32898. The +17 count difference cannot be attributed to switching ranges from one observation per range. Load state was not logged. Repeat a 6 A → 60 A → 6 A sequence with several captures per step to check repeatability and drift.
+
+Each JSON array under `values` contains current first and voltage second.
 
 | Query | ID | Wrapper call → handler | Current RAM | Voltage RAM |
 |---|---:|---|---|---|
