@@ -489,3 +489,16 @@ CH1 OFF was verified after 235 samples. Four changed voltage codes across the fe
 Internal values are before the affine correction. They are not terminal voltages. The V0 threshold array starts at CalData +0x964 but the indices and stored values are unknown. The classifier also converts the three slopes into conditional V0 gains. The hidden range flag and possible finer hysteresis remain unresolved.
 
 For the same bench with tracking disabled, CH1 and load OFF, use `python tools/bench_adc.py --run --max-v 30 --millivolt`. This enables CH1 with a 50 mA limit and tests 19.969–19.976 and 23.824–23.831 V in both directions. Peak 23.84 V. The simulated profile relies on 1 mV programming resolution. Check CH1 OFF manually on failure.
+
+### Millivolt sweep and fixed-level checks
+
+The 1 mV run completed 175 samples with CH1 OFF verified. Of these, 169 had matching voltage codes across the fetches. The maximum nearest-line residual was 2.014 µV. During the descending 19.972 V visit both branches were observed at a single setpoint. Code 1446090 gave 19.969923 V and 1446092 gave 19.970139 V. The corresponding sequential HP readings differed by 10 µV. This does not establish hysteresis.
+
+| Transition | Possible first upper code | Conditional V0 threshold | Fitted correction change at midpoint |
+|---|---|---|---|
+| 1/2 | 1446091 or 1446092 | (21.452228546, 21.452259064] | +186.41 µV |
+| 2/3 | 1705786 through 1705840 | (25.304712296, 25.305528641] | −128.79 µV |
+
+These bounds assume monotonic branch selection with a shared threshold in both directions. The correction changes compare two fitted lines at the same code, not two independent measurements of a terminal voltage step.
+
+With the same input-off bench, tracking disabled and CH1 initially OFF, use `python tools/bench_adc.py --run --max-v 30 --dwell --count 40`. This enables CH1 with a 50 mA limit and visits 19.972, 23.825, 23.826 and 19.972 V. Repeats may capture the missing 1446091 code. The second gap may exceed the natural variation. Verify CH1 OFF manually after faults. The dwell profile is simulation-tested only. Combine evidence with `python tools/fit_voltage_adc.py transition.json millivolt.json dwell.json` using actual filenames.

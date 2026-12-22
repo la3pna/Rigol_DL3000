@@ -52,6 +52,14 @@ class Bench(unittest.TestCase):
         self.assertTrue(self.log['off_verified'])
         self.assertEqual(self.state[b.V+'?'], '0')
 
+    def test_dwell(self):
+        self.args.dwell = True
+        self.args.max_v = 30
+        self.execute()
+        self.assertEqual([r['set_point'] for r in self.log['summary']],
+                         [19.972, 23.825, 23.826, 19.972])
+        self.assertTrue(self.log['off_verified'])
+
     def test_millivolt(self):
         self.args.millivolt = True
         self.args.max_v = 30

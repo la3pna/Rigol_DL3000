@@ -52,6 +52,11 @@ def classify(model, data):
             lo, hi = max(codes[i]), min(codes[i+1])
             if lo < hi:
                 print(f'Branches {i}/{i+1}: last lower code {lo}, first upper code {hi}')
+                print(f'Possible first upper code: {lo+1} through {hi} ({hi-lo} candidates)')
+                mid = (lo+hi)/2
+                a,b = model[i-1]
+                c,d = model[i]
+                print(f'Fitted correction change at gap midpoint: {1e6*((c-a)*mid+d-b):+.2f} uV')
                 print(f'Assuming V0 and one common threshold: {f32(lo*V0_SCALE):.9f} < t <= {f32(hi*V0_SCALE):.9f}')
             else:
                 print(f'Branches {i}/{i+1}: overlapping codes, no single threshold inferred')
@@ -60,12 +65,15 @@ def classify(model, data):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('transition', type=Path)
-    parser.add_argument('check', type=Path, nargs='?')
+    parser.add_argument('check', type=Path, nargs='*')
     args = parser.parse_args()
     training = json.loads(args.transition.read_text(encoding='utf8'))
     model = models(training)
     if args.check:
-        check = json.loads(args.check.read_text(encoding='utf8'))
-        if training['identity'] != check['identity']:
-            parser.error('Instrument identity mismatch')
-        classify(model, check)
+        pooled = []
+        for path in args.check:
+            check = json.loads(path.read_text(encoding='utf8'))
+            if training['identity'] != check['identity']:
+                parser.error('Instrument identity mismatch')
+            pooled.extend(stable(check))
+        classify(model, dict(complete=True, off_verified=True, samples=pooled))
