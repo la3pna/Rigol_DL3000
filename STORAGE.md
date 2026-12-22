@@ -97,12 +97,12 @@ The initialization code clears the status byte at 0x40586138. When the halfword 
 
 Status 1 gives no assurance that either calibration file exists, passes CRC validation or matches the active RAM record. Keep both original files when extracting a backup.
 
-## Front-panel C to D copy candidate
+## Confirmed front-panel export from C to D
 
-Static evidence now supports testing the ordinary Store browser. Two valid instrument files have since been supplied. The precise panel sequence remains unconfirmed. No full Ethernet export has been verified.
+The operator confirmed using Copy on internal C and Paste on USB D for CalData.txt, CalDataBack.txt and MODEL.CONF on a DL3031A. Both calibration files passed CRC validation and matched byte for byte. No full Ethernet export has been verified.
 
 1. With load input off, insert an empty FAT32 USB drive. In Store, select internal C and switch Browser to File. Use All files if offered.
-2. Look for `CalData.txt` and `CalDataBack.txt`. If present, select one and use Copy. Switch to the USB D directory, check the destination again and use Paste. Repeat from C for the other file. Stop on any overwrite prompt. Never paste to C. Avoid Recall, Save and Delete.
+2. Look for `CalData.txt` and `CalDataBack.txt`. If present, select one and use Copy. Switch to the USB D directory, check the destination again and use Paste. Repeat from C for the other file. Preserve MODEL.CONF separately for instrument identification. The backup command archives only the calibration pair. Stop on any overwrite prompt. Never paste to C. Avoid Recall, Save and Delete.
 3. Preserve the raw files without text conversion. On the PC substitute the USB drive letter and the instrument serial below. Decode each available file independently. Archive the pair only when both are present.
 
 ```powershell
@@ -144,3 +144,13 @@ python tools/replay_cal.py CalData.txt bench_log1.json bench_log2.json
 ```
 
 CSV includes all 275 slots across ten groups, including padding or defaults. Keep binary originals for recovery. Use only high-range voltage logs from bench_adc.py for replay. Across seven runs, 16 rows were excluded because the bracketing ADC codes differed. All 1119 remaining rows reproduced the instrument voltage to within 0.5 microvolt using V0 slots 0, 1 and 2 (471, 371 and 277 rows). This checks the digital conversion against displayed precision, not absolute accuracy or untested segments. Archive extraction was byte-verified offline. Device write-back remains untested.
+
+## Reverse copy and existing files (static analysis only)
+
+The confirmed export does not validate restoration. Do not test overwriting either calibration file on a working unit.
+
+* At 0x4055E598 the C destination path checks the name via 0x40557964, which prefixes /user/ and returns one when 0x4058B014 returns zero. A match posts event 0x70 with argument 3 and exits with 0x89020010 before the direct copy. A failed lookup can proceed directly to the copy routine.
+* A separate path at 0x40563204 checks and clears the pending copy flag and calls 0x4055E4A0. For C, that routine calls 0x4055E2E4 at 0x4055E4BC. This is consistent with overwrite confirmation. The actual dialog sequence remains unverified.
+* The inward copy opens the internal destination with flags 0x101 before allocating the buffer or reading the USB data. It writes the source size at 0x4055E37C. No calibration length check, CRC check, temporary file swap or readback is visible in this routine. Allocation failure can reach cleanup with the result register still zero.
+
+A success message alone cannot establish a valid restore. Keep the independent export even after any future recovery.
