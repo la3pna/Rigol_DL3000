@@ -423,4 +423,16 @@ Run `python tools/bench_adc.py --meter-only` to poll the selected GPIB address a
 
 ### Supply setup check
 
-The meter returned a valid DC reading, but the first sweep timed out before recording any samples. The original command was obscured by a cleanup error. With CH1 and load OFF, run `python tools/bench_adc.py --check-ch1`. This writes 0 V and 50 mA via :APPL CH1,0,0.05 and checks :APPL? CH1 and output state without enabling CH1. The program now records supply commands and replies and preserves primary and cleanup errors separately. Verify output state manually on any failure. The new supply path has only been tested in simulation.
+The meter returned a valid DC reading, but the first sweep timed out before recording any samples. The original command was obscured by a cleanup error. With CH1 and load OFF, run `python tools/bench_adc.py --check-ch1`. This writes 0 V and 50 mA via :APPL CH1,0,0.05 and checks :APPL? CH1 and output state without enabling CH1. The program now records supply commands and replies and preserves primary and cleanup errors separately. Verify output state manually on any failure. The APPL path completed a physical 0–10 V sweep and verified CH1 OFF.
+
+### First voltage ADC comparison
+
+Run `python tools/analyze_bench.py bench_log.json` for an offline fit. The first 45 samples cover nine programmed levels, five readings each. The voltage code matched before and after each pair of DC fetches. Identical brackets cannot prove simultaneous sampling.
+
+With q the cached voltage quotient, equal-weight regression on level means gave:
+
+- HP voltage ≈ 14.83279040 µV × (q − 99387.9905). Peak residual 28.9 µV. Refitting while excluding each level in turn gave a peak prediction error of 60.8 µV.
+- DL voltage ≈ 14.82892260 µV × (q − 99402.5789). Peak residual 0.138 µV on means and 0.710 µV on individual readings.
+- DL minus HP ≈ −216.33 µV − 260.76 ppm × HP voltage. At the 10 V setting the measured difference was −2.8126 mV.
+
+At the 0 V setting the HP reported 6.728 mV and the DL reported 6.528 mV. This was not a physical zero. The HP fit extrapolates to within 0.35 count of the earlier open-input mean. Neither that agreement nor the fit residual establishes absolute accuracy. The HP calibration status is unknown. Restrict this model to the observed region and inspect residuals for range changes before extrapolating.
