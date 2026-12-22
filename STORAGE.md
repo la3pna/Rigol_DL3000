@@ -119,7 +119,7 @@ Require 3332 bytes, a valid CRC and finite coefficients. Compare tail_u16 with t
 | 0x40557D38–0x40557D84 | The internal directory branch passes /user/ (0x40818100) and *.* (0x405580B4) to 0x4058B6F4. The continuation at 0x4058B910 accepts the wildcard extension .* at 0x4058B9CC. |
 | 0x40599638–0x4059966C | Both calibration name comparisons converge on the same display code. No skip on a match was found here. |
 | 0x40599360–0x40599390 | For a selected calibration file, flag +0x2EE becomes zero while +0x2F0 stays one. The former gates action 4 at 0x4059ACA0. The latter gates action 7 at 0x4059AD20. |
-| 0x4055F600 | The byte jump table maps action 4 to the delete path, 7 to 0x4055F728 and 8 to 0x4055F76C. |
+| 0x4055F600 | The byte jump table maps action 4 to 0x4055F638 (file loading), action 5 to 0x4055F704 (deletion), 7 to 0x4055F728 and 8 to 0x4055F76C. |
 | 0x4055EB2C and 0x4055F754 | Copy checks for a dot and retains the source path and name. Success sets the clipboard flag. |
 | 0x405992AC–0x405992EC | Paste availability depends on a pending copy and different source and destination drive characters. |
 | 0x4055E540 and 0x4055E7A4 | A non-C destination takes the outward path to 0x4055E3C0. It opens the internal source, obtains its size, reads at 0x4055E438 and writes at 0x4055E45C. No coefficient conversion is visible. |
