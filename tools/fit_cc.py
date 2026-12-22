@@ -23,7 +23,7 @@ def levels(samples):
     return result
 
 
-def fit(data):
+def fit(data, scale=SCALE):
     points = sorted(data.items())
     model = []
     for left, right, lo, hi in segments(points):
@@ -32,7 +32,7 @@ def fit(data):
         m = (lo + hi) / 2
         offsets = [y - m*x for x, y in points if left <= x <= right]
         c = (max(offsets) + min(offsets) + 1) / 2
-        model.append((left, right, SCALE/m, -c/m))
+        model.append((left, right, scale/m, -c/m))
     return model
 
 

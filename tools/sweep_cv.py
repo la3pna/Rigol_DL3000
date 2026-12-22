@@ -25,7 +25,18 @@ def detailed_points():
     return result
 
 
-def sweep(io, delay, report, detailed=False):
+def validation_points():
+    result = {}
+    for r, levels in detailed_points().items():
+        grid = sorted(set(levels))
+        mids = [round((x+y)/2, 3) for x, y in zip(grid, grid[1:])]
+        if r == 150:
+            mids = [x for x in mids if round(x * 1000) % 10 == 0]
+        result[r] = [0, *mids, r, 0]
+    return result
+
+
+def sweep(io, delay, report, detailed=False, validate=False):
     def guard(mode):
         for q, allowed in [(':SOUR:INP:STAT?', ('0', 'OFF')),
                            (':SOUR:TRAN:STAT?', ('0', 'OFF')),
@@ -71,6 +82,8 @@ def sweep(io, delay, report, detailed=False):
             active = r
 
     profile = detailed_points() if detailed else POINTS
+    if validate:
+        profile = validation_points()
     for r, levels in profile.items():
         select(r)
         for index, level in enumerate(levels):
@@ -96,7 +109,9 @@ def sweep(io, delay, report, detailed=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('host')
-    parser.add_argument('--detailed', action='store_true', help='Add matched fractions and descending checks')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--validate', action='store_true', help='Measure midpoints between detailed levels')
+    modes.add_argument('--detailed', action='store_true', help='Add matched fractions and descending checks')
     parser.add_argument('--delay', type=float, default=3)
     parser.add_argument('--port', type=int, default=5555)
     args = parser.parse_args()
@@ -118,7 +133,7 @@ def main():
                             raise ValueError(f'Invalid reply to {command}')
                         event['reply'] = raw.decode('ascii').strip()
                         return event['reply']
-                sweep(io, args.delay, report, args.detailed)
+                sweep(io, args.delay, report, args.detailed, args.validate)
         except (OSError, ValueError, KeyboardInterrupt) as exc:
             report['error'] = str(exc) or 'Interrupted'
             raise SystemExit(f"Stopped: {report['error']}. Check range and level before enabling input.")

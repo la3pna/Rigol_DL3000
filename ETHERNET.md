@@ -355,4 +355,17 @@ The 27-point run returned to CC at 0 A with the input off. Current DAC stayed at
 
 The endpoint slope ratio is 9.84771. Different offsets and slopes are consistent with separate calibration paths. The nominal factor of ten applies inside the converter after correction. These digital residuals cannot establish physical voltage accuracy. Under independent affine segments and exact truncation the sparse observations require at least two and five pieces respectively.
 
-Run `python tools/analyze_cv.py capture.json` offline. For a denser experiment disconnect the source, start at CC 0 A with input and transient OFF, then run `python tools/sweep_cv.py 192.168.1.50 --detailed`. The optional profile includes 31 matched fractions on both ranges, the original levels, additional low voltages and descending repeats at half scale, 1 V and zero. It records 41 and 45 samples respectively. The detailed profile has only been tested in simulation.
+Run `python tools/analyze_cv.py capture.json` offline. For a denser experiment disconnect the source, start at CC 0 A with input and transient OFF, then run `python tools/sweep_cv.py 192.168.1.50 --detailed`. The optional profile includes 31 matched fractions on both ranges, the original levels, additional low voltages and descending repeats at half scale, 1 V and zero. It records 41 and 45 samples respectively. The detailed profile completed on the DL3031A.
+
+### CV detailed results and independent validation
+
+All 27 original levels and all six descending checks repeated exactly. The instrument returned to CC at 0 A. Each range was fitted independently with the longest feasible prefix method and the appropriate nominal voltage scale. The initial fit predicted 15 of 28 new low-range codes exactly (maximum error two counts) and 13 of 25 new high-range codes (maximum error three counts). The updated fits use five and six independent pieces respectively. Binary32 replay matched all 38 and 42 training levels. These candidate coefficients are not a calibration backup.
+
+Disconnect the source and start at CC 0 A with input and transient OFF. The optional validation profile tests the detailed fit at intermediate levels. The high range uses only midpoints on a 10 mV grid. There are 70 new levels and six endpoint checks. This profile has only been tested in simulation. Verify mode and settings before reconnecting.
+
+```sh
+python tools/sweep_cv.py 192.168.1.50 --validate
+python tools/analyze_cv.py validation.json --reference detailed.json
+```
+
+Replace the filenames with the actual logs. The reference is fitted separately to score unseen levels. Candidate coefficients printed afterwards use the first file alone. The simulator rounds coefficients, inputs, subtraction, division and range scaling to binary32 before double precision conversion. The results describe cached codes only.

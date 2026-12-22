@@ -45,6 +45,16 @@ class TestCV(unittest.TestCase):
             self.assertEqual(max(seen), r)
         self.assertTrue(report['complete'])
 
+    def test_validation(self):
+        report = {'samples': []}
+        cv.sweep(self.io, 0, report, validate=True)
+        for r, levels in cv.validation_points().items():
+            self.assertEqual(set(levels) & set(cv.detailed_points()[r]), {0, r})
+            self.assertEqual(levels[-2:], [r, 0])
+            self.assertEqual([s['set_point'] for s in report['samples'] if s['range_V'] == r], levels)
+        self.assertEqual(len(report['samples']), 76)
+        self.assertTrue(report['complete'])
+
     def test_blocked(self):
         for key in (cv.CURRENT, ':SOUR:INP:STAT?', ':SOUR:TRAN:STAT?'):
             self.state[key] = '1'
