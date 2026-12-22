@@ -99,7 +99,7 @@ Status 1 gives no assurance that either calibration file exists, passes CRC vali
 
 ## Front-panel C to D copy candidate
 
-Static evidence now supports testing the ordinary Store browser. Visibility and byte fidelity still require hardware confirmation. No full Ethernet export has been verified.
+Static evidence now supports testing the ordinary Store browser. Two valid instrument files have since been supplied. The precise panel sequence remains unconfirmed. No full Ethernet export has been verified.
 
 1. With load input off, insert an empty FAT32 USB drive. In Store, select internal C and switch Browser to File. Use All files if offered.
 2. Look for `CalData.txt` and `CalDataBack.txt`. If present, select one and use Copy. Switch to the USB D directory, check the destination again and use Paste. Repeat from C for the other file. Stop on any overwrite prompt. Never paste to C. Avoid Recall, Save and Delete.
@@ -133,3 +133,14 @@ Rigol's DL3000 Performance Verification Manual (May 2024, chapters 1 and 2) uses
 Table 2-8 gives DL3031A CV readback limits of 0.0005 times voltage plus 30 mV on the 150 V range or 3 mV on the 15 V range. Compare the load reading to the DMM at the load terminals. Programming accuracy instead compares the regulated terminal voltage to the load setpoint. A supply setpoint cannot substitute for the load setpoint.
 
 An exploratory 160-sample dwell capture near 19.98 and 23.83 V showed a maximum absolute difference of 7.073 mV at 23.82837 V reference, versus 41.914 mV using the high-range formula. This is a numerical comparison only. The capture does not establish regulated CV operation or full test conditions. One current sample reported 45.517 mA while the other 159 reported zero. Investigate separately before assuming zero current. No stored coefficient can be inferred uniquely from this comparison.
+
+## DL3031A record validation and offline replay
+
+The supplied primary and backup files were identical, each 3332 bytes with a valid CRC. Both offset words and both range bytes matched the LAN snapshot. A separate 32-byte MODEL.CONF contained the model at byte 0 and serial at byte 10 matching IDN. The same CRC algorithm over bytes 0 through 29 matched the little-endian word at 30. This observation on one instrument does not bind a calibration file to a serial.
+
+```sh
+python tools/replay_cal.py CalData.txt --csv coefficients.csv
+python tools/replay_cal.py CalData.txt bench_log1.json bench_log2.json
+```
+
+CSV includes all 275 slots across ten groups, including padding or defaults. Keep binary originals for recovery. Use only high-range voltage logs from bench_adc.py for replay. Across seven runs, 16 rows were excluded because the bracketing ADC codes differed. All 1119 remaining rows reproduced the instrument voltage to within 0.5 microvolt using V0 slots 0, 1 and 2 (471, 371 and 277 rows). This checks the digital conversion against displayed precision, not absolute accuracy or untested segments. Archive extraction was byte-verified offline. Device write-back remains untested.
