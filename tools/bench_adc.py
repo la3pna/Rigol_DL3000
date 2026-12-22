@@ -143,13 +143,30 @@ def require_off(value):
         raise ValueError(f'Expected OFF, got {value!r}')
 
 
-def bench(dp, dl, hp, args, log):
+def bench(link, dl, hp, args, log):
+    def dp(cmd):
+        event = dict(utc=utc(), command=cmd)
+        log.setdefault('supply_traffic', []).append(event)
+        try:
+            event['reply'] = link(cmd)
+            return event['reply']
+        except Exception as exc:
+            event['error'] = str(exc)
+            raise OSError(f'DP832A {cmd}: {exc}') from exc
+
+    def apply(level):
+        dp(f':APPL CH1,{level},0.05')
+
+
     def guard():
         require_off(dl(STATE))
 
     def verify(level):
         guard()
-        if abs(number(dp(V+'?'))-level) > .0005 or abs(number(dp(I+'?'))-.05) > .0005:
+        fields = dp(':APPL? CH1').split(',')
+        if len(fields) == 3 and fields[0].strip().upper().startswith('CH1:'):
+            fields = fields[1:]
+        if len(fields) != 2 or abs(number(fields[0])-level) > .0005 or abs(number(fields[1])-.05) > .0005:
             raise ValueError('CH1 voltage or current limit readback mismatch')
 
     supply = dp('*IDN?')
@@ -177,20 +194,27 @@ def bench(dp, dl, hp, args, log):
     log['initial_V'] = initial
     if abs(initial) > .1:
         raise ValueError('Unexpected voltage with CH1 off')
+    if getattr(args, 'check_ch1', False):
+        require_off(dp(OUT))
+        apply(0)
+        verify(0)
+        require_off(dp(OUT))
+        log['off_verified'] = True
+        print('CH1 verified OFF, 0 V and 50 mA')
+        return
     if not args.run:
         print('Connection check passed. CH1 remains OFF.')
         return
     require_off(dp(OUT))
     try:
-        dp(V+' 0')
-        dp(I+' 0.05')
+        apply(0)
         verify(0)
         dp(':OUTP CH1,ON')
         for level in POINTS:
             if level > args.max_v:
                 break
             guard()
-            dp(f'{V} {level}')
+            apply(level)
             time.sleep(args.delay)
             verify(level)
             if dp(OUT).upper() not in ('1', 'ON'):
@@ -221,12 +245,21 @@ def bench(dp, dl, hp, args, log):
                          changed_pairs=sum(not r['same_V'] for r in rows))
             log.setdefault('summary', []).append(stats)
             print(f"Mean DL minus HP: {1000*stats['mean_delta_V']:+.3f} mV")
+    except BaseException as exc:
+        log['primary_error'] = str(exc) or 'Interrupted'
+        raise
     finally:
         print('Switching CH1 off', flush=True)
-        dp(':OUTP CH1,OFF')
-        require_off(dp(OUT))
-        log['off_verified'] = True
-        dp(V+' 0')
+        try:
+            dp(':OUTP CH1,OFF')
+            require_off(dp(OUT))
+            log['off_verified'] = True
+            apply(0)
+        except Exception as exc:
+            log['cleanup_error'] = str(exc)
+            print('Cleanup failed. Verify CH1 OFF manually:', exc)
+            if 'primary_error' not in log:
+                raise
 
 
 def main():
@@ -238,6 +271,7 @@ def main():
     parser.add_argument('--port', default='COM3')
     parser.add_argument('--addr', type=int, choices=range(31), default=22)
     action = parser.add_mutually_exclusive_group()
+    action.add_argument('--check-ch1', action='store_true', help='Set 0 V and 50 mA and verify with CH1 OFF')
     action.add_argument('--run', action='store_true')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--auto-read', action='store_true', default=True, help='Use CR LF and automatic HP reads (default)')

@@ -420,3 +420,7 @@ The program allows two seconds for startup and retries an empty ++ver once. The 
 ### Isolating the meter connection
 
 Run `python tools/bench_adc.py --meter-only` to poll the selected GPIB address and request ID? without opening either LAN connection. The adapter address is a controller setting. It does not identify a connected device. Serial polling reads a status byte and may acknowledge a service request. A Prologix 6.95 at address 22 returned serial poll byte 88. Explicit reading with LF timed out, then automatic reading with CR LF returned HP3457A. These two settings changed together. The default now uses CR LF and enables automatic reading only for commands expecting a reply. Use --manual-read for the older LF and explicit read method. The --meter-only test can retry a manual timeout in automatic mode. Run the normal connection check without --run to verify ERR? and TRIG SGL before enabling the source.
+
+### Supply setup check
+
+The meter returned a valid DC reading, but the first sweep timed out before recording any samples. The original command was obscured by a cleanup error. With CH1 and load OFF, run `python tools/bench_adc.py --check-ch1`. This writes 0 V and 50 mA via :APPL CH1,0,0.05 and checks :APPL? CH1 and output state without enabling CH1. The program now records supply commands and replies and preserves primary and cleanup errors separately. Verify output state manually on any failure. The new supply path has only been tested in simulation.

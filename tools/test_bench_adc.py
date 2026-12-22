@@ -15,6 +15,11 @@ class Bench(unittest.TestCase):
 
     def dp(self, cmd):
         self.commands.append(cmd)
+        if cmd.startswith(':APPL CH1,'):
+            _, self.state[b.V+'?'], self.state[b.I+'?'] = cmd.split(',')
+            return
+        if cmd == ':APPL? CH1':
+            return 'CH1:30V/3A,' + self.state[b.V+'?'] + ',' + self.state[b.I+'?']
         if '?' in cmd:
             return self.state[cmd]
         if cmd.startswith(':OUTP '):
@@ -46,6 +51,24 @@ class Bench(unittest.TestCase):
         self.assertEqual(self.log['samples'][-1]['set_point'], 10)
         self.assertTrue(self.log['off_verified'])
         self.assertEqual(self.state[b.V+'?'], '0')
+
+    def test_off_check(self):
+        self.args.check_ch1 = True
+        self.args.run = False
+        self.execute()
+        self.assertNotIn(':OUTP CH1,ON', self.commands)
+        self.assertTrue(self.log['off_verified'])
+
+    def test_timeout(self):
+        def fail(cmd):
+            if cmd == ':APPL? CH1':
+                raise TimeoutError('timeout')
+            if cmd == ':OUTP CH1,OFF':
+                raise OSError('cleanup')
+            return self.dp(cmd)
+        self.assertRaisesRegex(OSError, 'APPL', b.bench, fail, self.dl, self, self.args, self.log)
+        self.assertIn('cleanup', self.log['cleanup_error'])
+        self.assertNotIn(':OUTP CH1,ON', self.commands)
 
     def test_check(self):
         self.args.run = False
