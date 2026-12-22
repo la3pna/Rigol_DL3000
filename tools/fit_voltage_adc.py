@@ -1,0 +1,54 @@
+"""Fit the three observed DL3031A regions and classify a separate sweep."""
+import argparse
+import json
+from pathlib import Path
+from statistics import mean
+from itertools import groupby
+from analyze_bench import fit
+
+
+def stable(data):
+    if not data.get('complete') or not data.get('off_verified'):
+        raise ValueError('Expected a complete bench log with output verified OFF')
+    return [r for r in data['samples'] if r['before_CV'][1] == r['after_CV'][1]]
+
+
+def models(data):
+    rows = stable(data)
+    result = []
+    for lo, hi in ((0, 19.5), (20, 23.5), (24, 30)):
+        part = [r for r in rows if lo <= r['set_point'] <= hi]
+        if len(set(r['set_point'] for r in part)) < 3:
+            raise ValueError('Use the completed --transition run as the first file')
+        a, b, peak = fit([r['before_CV'][1] for r in part], [r['voltage_V'] for r in part])
+        print(f'{lo}..{hi} V: n={len(part)}, V = {a:.12g} q {b:+.10f}, peak {peak*1e6:.3f} uV')
+        result.append((a,b))
+    return result
+
+
+def classify(model, data):
+    print('Set V, HP mean V, branch numbers (0 = ambiguous), peak nearest residual uV')
+    for level, group in groupby(stable(data), key=lambda r: r['set_point']):
+        rows = list(group)
+        labels, errors = [], []
+        for row in rows:
+            q = row['before_CV'][1]
+            distances = [abs(row['voltage_V']-(a*q+b))*1e6 for a,b in model]
+            matches = [i+1 for i,d in enumerate(distances) if d <= 5]
+            labels.append(matches[0] if len(matches) == 1 else 0)
+            errors.append(min(distances))
+        print(level, round(mean(r['reference_V'] for r in rows), 7), labels, round(max(errors), 3))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('transition', type=Path)
+    parser.add_argument('check', type=Path, nargs='?')
+    args = parser.parse_args()
+    training = json.loads(args.transition.read_text(encoding='utf8'))
+    model = models(training)
+    if args.check:
+        check = json.loads(args.check.read_text(encoding='utf8'))
+        if training['identity'] != check['identity']:
+            parser.error('Instrument identity mismatch')
+        classify(model, check)

@@ -443,4 +443,23 @@ All 80 samples completed and CH1 OFF was verified. A single line fitted to the 1
 
 Run `python tools/analyze_bench.py extended.json --baseline initial.json` with the new and original 0–10 V files. The comparison uses the baseline DL voltage versus code fit and excludes changing voltage pairs. Mean DL minus baseline predictions at 14, 15, 16, 20, 25 and 30 V were −0.740, −0.500, +0.189, +182.917, −471.150 and −664.874 µV respectively. Four pairs qualified at 30 V and five at each other level. This suggests a change in the digital correction above 16 V. The measurements cannot establish the exact transition or recover the hidden range bit.
 
-With the same voltage bench wiring, load OFF, tracking disabled and CH1 initially OFF, run `python tools/bench_adc.py --run --max-v 30 --transition`. This energizes CH1 with the existing 50 mA limit. It steps through 0, 5, 10 and 12 V, then 14–30 V at 0.5 V intervals and returns through 25, 20, 16 and 14 V. The comparison output keeps these visits separate. Check CH1 OFF after faults. This profile has been simulated only.
+With the same voltage bench wiring, load OFF, tracking disabled and CH1 initially OFF, run `python tools/bench_adc.py --run --max-v 30 --transition`. This energizes CH1 with the existing 50 mA limit. It steps through 0, 5, 10 and 12 V, then 14–30 V at 0.5 V intervals and returns through 25, 20, 16 and 14 V. The comparison output keeps these visits separate. Check CH1 OFF after faults. The transition profile completed 205 readings with CH1 verified OFF at shutdown.
+
+### Voltage ADC branches
+
+The 0.5 V sweep yielded 202 matching voltage code pairs. Three empirical lines reproduce the reported DL voltage within 2.06 µV. The earlier 30 V sweep is consistent with the lines within 1.4 µV for its 79 matching pairs. These differences measure digital reconstruction, not voltage accuracy against the meter.
+
+| Programmed span | Slope (µV/count) | Intercept (V) | Matching pairs |
+|---|---:|---:|---:|
+| 0–19.5 V | 14.82892253 | −1.4740333774 | 90 |
+| 20–23.5 V | 14.82706201 | −1.4711564845 | 45 |
+| 24–30 V | 14.82834855 | −1.4734798832 | 67 |
+
+For the same input-off voltage bench, with CH1 initially OFF, tracking disabled and meter across the load, run the following. This energizes CH1 up to 24.1 V with the existing 50 mA limit. The 30 V argument authorizes the profile ceiling. Verify CH1 OFF manually after errors.
+
+```sh
+python tools/bench_adc.py --run --max-v 30 --boundaries
+python tools/fit_voltage_adc.py transition.json boundaries.json
+```
+
+Use the 0.5 V sweep as the first file and the new log as the second. The simulated profile samples 19.5–20 and 23.5–24 V every 50 mV in both directions. The classifier accepts a branch only when exactly one prediction agrees within 5 µV. Zero means no unique match. This heuristic is based on observed replay residuals. Use HP voltage and code to locate changes, since the programmed value differs from terminal voltage.
