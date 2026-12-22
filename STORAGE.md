@@ -96,3 +96,32 @@ The initialization code clears the status byte at 0x40586138. When the halfword 
 * On open failure, the counter read via 0x40575280 selects the path. Values below 2 leave the result at 0 if the routine returns. Values of 2 or more select status 2 at 0x4055F9A8. Zero is also the initialization value.
 
 Status 1 gives no assurance that either calibration file exists, passes CRC validation or matches the active RAM record. Keep both original files when extracting a backup.
+
+## Front-panel C to D copy candidate
+
+Static evidence now supports testing the ordinary Store browser. Visibility and byte fidelity still require hardware confirmation. No full Ethernet export has been verified.
+
+1. With load input off, insert an empty FAT32 USB drive. In Store, select internal C and switch Browser to File. Use All files if offered.
+2. Look for `CalData.txt` and `CalDataBack.txt`. If present, select one and use Copy. Switch to the USB D directory, check the destination again and use Paste. Repeat from C for the other file. Stop on any overwrite prompt. Never paste to C. Avoid Recall, Save and Delete.
+3. Preserve the raw files without text conversion. On the PC substitute the USB drive letter and the instrument serial below. Decode each available file independently. Archive the pair only when both are present.
+
+```powershell
+python tools/dl3000_read.py cal E:/CalData.txt
+python tools/dl3000_read.py cal E:/CalDataBack.txt
+python tools/cal_backup.py backup unit.zip E:/ --serial SERIAL
+python tools/cal_backup.py verify unit.zip --serial SERIAL
+```
+
+Require 3332 bytes, a valid CRC and finite coefficients. Compare tail_u16 with the same instrument's CCOF reply. Retain differing copies separately. A match of two words alone cannot authenticate a file.
+
+| Firmware location | Evidence |
+|---|---|
+| 0x40557D38–0x40557D84 | The internal directory branch passes /user/ (0x40818100) and *.* (0x405580B4) to 0x4058B6F4. The continuation at 0x4058B910 accepts the wildcard extension .* at 0x4058B9CC. |
+| 0x40599638–0x4059966C | Both calibration name comparisons converge on the same display code. No skip on a match was found here. |
+| 0x40599360–0x40599390 | For a selected calibration file, flag +0x2EE becomes zero while +0x2F0 stays one. The former gates action 4 at 0x4059ACA0. The latter gates action 7 at 0x4059AD20. |
+| 0x4055F600 | The byte jump table maps action 4 to the delete path, 7 to 0x4055F728 and 8 to 0x4055F76C. |
+| 0x4055EB2C and 0x4055F754 | Copy checks for a dot and retains the source path and name. Success sets the clipboard flag. |
+| 0x405992AC–0x405992EC | Paste availability depends on a pending copy and different source and destination drive characters. |
+| 0x4055E540 and 0x4055E7A4 | A non-C destination takes the outward path to 0x4055E3C0. It opens the internal source, obtains its size, reads at 0x4055E438 and writes at 0x4055E45C. No coefficient conversion is visible. |
+
+The copy routine does not establish exact read length. Validate the output even if the panel reports success.
