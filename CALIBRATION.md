@@ -181,3 +181,38 @@ The initializer at 0x40585CFC–0x40585D10 writes 6 and 60 to 0x40A3894C and 0x4
 The SCPI setter checks the load state at 0x4053C5C0. On the changed-range, input-off branch it writes the range at 0x4053C5D0, clears the setpoint at 0x4053C5DC and calls 0x4055FFD4 followed by 0x4055FE6C. Both recognized branches of 0x4055FFD4 load the first word and call 0x4056CBC8. The other selector is reached from 0x40546D38 and 0x40575F84. It uses the second word on equality with the first range entry and the first word otherwise. The LAN reader calls neither setter.
 
 The normal CC setpoint routine copies the selected range to 0x40C0A270 and tests calibration control +0xCEC. With correction enabled it selects from the same 25-entry I_set table at 0x4055FE9C–0x4055FEAC. The separate measurement groups I0 and I1 follow measurement word bit 31. A fixed pairing between that bit and the user-selected range remains unverified. The last offset applied after a front-panel change cannot be established from the two stored words alone.
+
+## Replaying the exported DL3031A record against cached DAC codes
+
+Use the original binary record and complete sweep logs from the same instrument. With no logs the tool prints only the table profile. No instrument connection is needed.
+
+```sh
+python tools/replay_dac.py CalData.txt
+python tools/replay_dac.py CalData.txt cc_run.json cv_run.json
+```
+
+For each setpoint, select the segment from its stored thresholds. Round the setpoint, subtraction and division to binary32 separately. Compute u = (setpoint − b) / a. CC uses truncation of u / 63.37877 × 65535 for the tested levels. CV first rounds max(0, u) × (150 / range) to binary32 and uses 155.523397 as divisor. Compare the low 16 bits with the appropriate cached DAC channel. Exit codes are 0 for agreement or profile only, 1 for a mismatch and 2 for invalid input.
+
+| Range | Table | Samples | Zero-based slots visited | Mismatches |
+|---|---|---:|---|---:|
+| 6 A | I_set | 32 | 0, 1, 3, 5, 6, 8, 9, 10 | 0 |
+| 60 A | I_set | 293 | 0–22 | 0 |
+| 15 V | V_set_15 | 91 | 0–8 | 0 |
+| 150 V | V_set_150 | 98 | 0–10 | 0 |
+
+All 514 samples across 12 complete sweeps matched without fitting coefficients. This validates cached digital codes over the observed setpoints. It cannot determine analog accuracy or the current measurement range bit. A negative control changing the first CC intercept by 0.001 in memory produced 14 mismatches on the 6 A range.
+
+| Group | Capacity | Exact identity triples (1,0,0) | Nonzero thresholds |
+|---|---:|---:|---:|
+| I_set | 25 | 1 | 24 |
+| aux1 | 20 | 20 | 0 |
+| I0 | 30 | 7 | 23 |
+| I1 | 20 | 20 | 0 |
+| V_set_150 | 40 | 27 | 13 |
+| V_set_15 | 45 | 0 | 11 |
+| V0 | 30 | 19 | 11 |
+| V1 | 25 | 0 | 7 |
+| aux2 | 20 | 20 | 0 |
+| aux3 | 20 | 20 | 0 |
+
+These counts describe one unit. Some zero-threshold slots contain nonidentity coefficients. Neither column measures active segment count. The second CC DAC group and both CR DAC groups are identity throughout. The CR control path also uses the I0 table, so identity CR groups do not imply uncorrected CR operation. I1 is identity too. The incomplete current run contained only zero current readbacks, which cannot distinguish a clamped result from status-based suppression. For voltage ADC replay see [storage and record validation](STORAGE.md).
