@@ -125,3 +125,11 @@ Require 3332 bytes, a valid CRC and finite coefficients. Compare tail_u16 with t
 | 0x4055E540 and 0x4055E7A4 | A non-C destination takes the outward path to 0x4055E3C0. It opens the internal source, obtains its size, reads at 0x4055E438 and writes at 0x4055E45C. No coefficient conversion is visible. |
 
 The copy routine does not establish exact read length. Validate the output even if the panel reports success.
+
+## Verification versus calibration recovery
+
+Rigol's DL3000 Performance Verification Manual (May 2024, chapters 1 and 2) uses rear USB DEVICE for remote control. It does not document coefficient transfer, a calibration file export via USB HOST or a restore procedure. The factory defaults step concerns instrument settings. It is unnecessary for the file copy experiment.
+
+Table 2-8 gives DL3031A CV readback limits of 0.0005 times voltage plus 30 mV on the 150 V range or 3 mV on the 15 V range. Compare the load reading to the DMM at the load terminals. Programming accuracy instead compares the regulated terminal voltage to the load setpoint. A supply setpoint cannot substitute for the load setpoint.
+
+An exploratory 160-sample dwell capture near 19.98 and 23.83 V showed a maximum absolute difference of 7.073 mV at 23.82837 V reference, versus 41.914 mV using the high-range formula. This is a numerical comparison only. The capture does not establish regulated CV operation or full test conditions. One current sample reported 45.517 mA while the other 159 reported zero. Investigate separately before assuming zero current. No stored coefficient can be inferred uniquely from this comparison.
