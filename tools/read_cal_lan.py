@@ -12,6 +12,8 @@ import sys
 from dl3000_read import calibration
 
 ID = '*IDN?'
+CALADC = tuple(f':DEB:CALADC:DATA? CH{i}' for i in (1, 2, 3))
+NAND_STATE = ':DEB:SELF:NAND?'
 CODES = (':DEB:ADC:COD? BOTH', ':DEB:DAC:COD? BOTH')
 PAIR = ':CAL:BIAS:CCOF?'
 SINGLE = ':CAL:OFFS?'
@@ -32,6 +34,11 @@ def parse(query, reply):
                 fields[1].strip() not in ('DL3021','DL3021A','DL3031','DL3031A')):
             raise ValueError('Unexpected instrument identity')
         return reply
+    if query == NAND_STATE:
+        value = int(reply)
+        if not 0 <= value <= 255:
+            raise ValueError('Expected a NAND status byte')
+        return value
     if query == OPERATING:
         value = int(reply)
         if not 0 < value <= 255:
@@ -53,7 +60,7 @@ def parse(query, reply):
         if any(not -2**31 <= x < 2**31 for x in codes):
             raise ValueError('Code outside signed 32-bit range')
         return codes
-    count = {PAIR: 2, DIAG: 12, TEMP: 2}.get(query, 1)
+    count = {PAIR: 2, DIAG: 12, TEMP: 2}.get(query, 2 if query in CALADC else 1)
     if len(fields) != count:
         raise ValueError('Unexpected field count')
     if query in (PAIR, SINGLE):
@@ -67,7 +74,7 @@ def parse(query, reply):
     return result if count > 1 else result[0]
 
 
-def capture(host, port, timeout, output, points=False, diagnostics=False, local=None, flags=False, thermal=0, interval=2.0, ranges=False, operating_range=False, codes=False):
+def capture(host, port, timeout, output, points=False, diagnostics=False, local=None, flags=False, thermal=0, interval=2.0, ranges=False, operating_range=False, codes=False, service=False):
     expect = list(calibration(local.read_bytes())['tail_u16']) if local else None
     commands = [ID, PAIR, SINGLE]
     if points:
@@ -82,6 +89,8 @@ def capture(host, port, timeout, output, points=False, diagnostics=False, local=
         commands.append(OPERATING)
     if codes:
         commands.extend(CODES)
+    if service:
+        commands.extend((NAND_STATE, *CALADC))
     if thermal:
         commands.extend([DIAG, TEMP] * thermal)
     report = dict(utc=datetime.now(timezone.utc).isoformat(), host=host, port=port,
@@ -143,6 +152,7 @@ def main():
                    help='Read N pairs of diagnostic and runtime temperatures (1..600)')
     p.add_argument('--interval', type=float, default=2, help='Seconds between pairs (default 2)')
     p.add_argument('--ranges', action='store_true', help='Read calibration ADC range fields for C and V')
+    p.add_argument('--service', action='store_true', help='Read NAND status and three diagnostic pairs')
     p.add_argument('--codes', action='store_true', help='Read cached ADC and DAC codes (current, voltage)')
     p.add_argument('--operating-range', action='store_true', help='Read ordinary current range in amperes')
     a = p.parse_args()
@@ -151,11 +161,14 @@ def main():
     if not 1 <= a.port <= 65535 or not 0 < a.timeout <= 300:
         p.error('Invalid port or timeout')
     try:
-        r = capture(a.host,a.port,a.timeout,a.output,a.points,a.diagnostics,a.compare,a.flags,a.thermal,a.interval,a.ranges,a.operating_range,a.codes)
+        r = capture(a.host,a.port,a.timeout,a.output,a.points,a.diagnostics,a.compare,a.flags,a.thermal,a.interval,a.ranges,a.operating_range,a.codes,a.service)
     except (ValueError,OSError) as e:
         sys.exit(f'Capture failed: {e}. Output path: {a.output}')
     print('Partial calibration snapshot:', a.output)
     print('Offsets 0xCFE and 0xD00:', *r['values'][PAIR])
+    if a.service:
+        for query in (NAND_STATE, *CALADC):
+            print(query, r['values'][query])
     if a.codes:
         for label, query in zip(('ADC', 'DAC'), CODES):
             print(label, 'codes (C, V):', *r['values'][query])

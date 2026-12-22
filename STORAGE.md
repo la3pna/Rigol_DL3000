@@ -53,3 +53,34 @@ python tools/cal_backup.py find image.bin candidates --offsets WORD1 WORD2
 ```
 
 The search finds contiguous records matching the two words at +0xCFE and +0xD00 with valid CRC and finite coefficient arrays. It cannot reconstruct fragmented UFFS files or strip NAND spare bytes. A match may be stale or an in-memory copy. An empty result does not rule out calibration data. Preserve independent copies before considering any writes. Tests use synthetic records.
+
+## Startup fallback and independent readback
+
+A failed comparison at 0x40559AA0 branches to 0x40559ABC, where R7 becomes −1. After close the function returns R7 at 0x40559AE0. The signed branch at 0x407712B8 skips the backup only for nonnegative returns. Thus a CRC mismatch on the primary record does trigger the backup attempt. A valid primary takes precedence even if the second file differs. The backup return is not checked at 0x407712C4.
+
+On save, 0x40559B24 computes the checkword and 0x40559B30 stores it at +0xD02. The write at 0x40559B84 requests 0xD04 bytes. The next instruction branches to the close path and the return at 0x40559B98 uses R5, which has not captured the write result. Successful completion alone cannot establish persistence.
+
+After obtaining NEW independent copies of both files from the device, compare them to a trusted archive:
+
+```sh
+python tools/cal_backup.py readback unit.zip fresh_copies --serial SERIAL
+```
+
+Exit status 0 requires both records to pass validation and equal the respective archived bytes. Missing, invalid or different copies fail. The tool cannot establish that a supplied directory is a fresh device read. Comparing a staging directory only checks local extraction. No live restore has been verified.
+
+## Two additional diagnostic paths
+
+The optional read-only capture below is simulation-tested. It requires no change to supply, load or meter wiring.
+
+```sh
+python tools/read_cal_lan.py 192.168.1.50 --ranges --service
+```
+
+| Query | Evidence in v1.05 | Output |
+|---|---|---|
+| `:DEB:SELF:NAND?` | 0x40534F1C calls 0x40547B78, byte load at 0x40547B88 | Decimal byte from 0x40A38910. Meaning not established. |
+| `:DEB:CALADC:DATA? CH1` | 0x40534E5C calls 0x40547A94 | Float pair at 0x40A352F0 and 0x40A352F4 |
+| Same with CH2 | 0x40547B18 | Pair at 0x40A352F8 and 0x40A352FC |
+| Same with CH3 | 0x40547B40 | Pair at 0x40A35300 and 0x40A35304 |
+
+The three selectors are stored at 0x40547D50, 0x40547D54 and 0x40547D58. The formatter at 0x40817318 emits three decimal places. These addresses are outside the active calibration record. Neither path returns NAND contents or a lossless copy of stored calibration coefficients. The two offset words and range fields remain the only confirmed live record fields in this reader.

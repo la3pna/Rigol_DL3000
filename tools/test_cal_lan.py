@@ -39,6 +39,10 @@ class Handler(socketserver.StreamRequestHandler):
                 reply = '0,65535'
             if line.strip() == b':SOUR:INP:STAT?':
                 reply = getattr(self.server, 'state', '0')
+            if line.startswith(b':DEB:CALADC:DATA? CH'):
+                reply = '1.000,-0.200'
+            if line.strip() == b':DEB:SELF:NAND?':
+                reply = '1'
             self.wfile.write(reply.encode()+b'\n')
 
 
@@ -72,6 +76,15 @@ class Test(unittest.TestCase):
         self.assertRaises(ValueError, read_adc.capture, *self.s.server_address, 1, 0, self.path)
         self.assertFalse(json.loads(self.path.read_text())['complete'])
         self.assertEqual(len(self.s.commands), 2)
+
+    def test_service(self):
+        r = lan.capture(*self.s.server_address, 2, self.path, service=True)
+        self.assertFalse(r['full_backup'])
+        self.assertEqual(r['values'][lan.NAND_STATE], 1)
+        self.assertEqual([r['values'][q] for q in lan.CALADC], [[1, -.2]]*3)
+        self.assertTrue(all(b'?' in q for q in self.s.commands))
+        self.assertRaises(ValueError, lan.parse, lan.NAND_STATE, '256')
+        self.assertRaises(ValueError, lan.parse, lan.CALADC[0], '1')
 
     def test_read(self):
         r = self.read()

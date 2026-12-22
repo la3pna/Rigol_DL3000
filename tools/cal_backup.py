@@ -85,10 +85,28 @@ def find(image, offsets, folder):
     return results
 
 
+def readback(archive, folder, serial):
+    """Compare independent device file copies with the preserved originals."""
+    _, originals = verify(archive, serial)
+    result = {}
+    for name in NAMES:
+        path = folder/name
+        actual = path.read_bytes() if path.is_file() else None
+        entry = inspect(actual) if actual is not None else {'valid': False}
+        entry['present'] = actual is not None
+        entry['archived'] = name in originals
+        entry['exact'] = actual is not None and actual == originals.get(name)
+        if actual is not None and name in originals:
+            original = originals[name]
+            entry['different_bytes'] = sum(a != b for a,b in zip(actual, original)) + abs(len(actual)-len(original))
+        result[name] = entry
+    return dict(files=result, both_verified=all(e['valid'] and e['exact'] for e in result.values()))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest='cmd', required=True)
-    for name in ('backup','verify','stage'):
+    for name in ('backup','verify','stage','readback'):
         q = sub.add_parser(name)
         q.add_argument('archive', type=Path)
         if name != 'verify':
@@ -102,6 +120,10 @@ def main():
     try:
         if args.cmd == 'find':
             result = find(args.image, args.offsets, args.folder)
+        elif args.cmd == 'readback':
+            result = readback(args.archive, args.folder, args.serial)
+            print(json.dumps(result, indent=2))
+            return 0 if result['both_verified'] else 2
         elif args.cmd == 'verify':
             result = verify(args.archive, args.serial)[0]
         elif args.cmd == 'backup':
@@ -114,4 +136,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

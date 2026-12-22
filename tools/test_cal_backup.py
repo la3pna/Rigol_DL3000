@@ -35,6 +35,18 @@ class Records(unittest.TestCase):
         self.assertFalse(m['files'][c.NAMES[1]]['valid'])
         self.assertRaises(ValueError, c.stage, self.z, self.out, 'test')
 
+    def test_readback(self):
+        second = self.root/c.NAMES[1]
+        second.write_bytes(self.raw)
+        c.backup(self.root, self.z, 'test')
+        self.assertTrue(c.readback(self.z, self.root, 'test')['both_verified'])
+        second.write_bytes(self.raw[:-1])
+        r = c.readback(self.z, self.root, 'test')
+        self.assertFalse(r['both_verified'])
+        self.assertEqual(r['files'][c.NAMES[1]]['different_bytes'], 1)
+        second.unlink()
+        self.assertFalse(c.readback(self.z, self.root, 'test')['both_verified'])
+
     def test_find(self):
         image = self.root/'image'
         image.write_bytes(b'prefix'+self.raw+b'x'+self.raw[1:]+self.raw)
