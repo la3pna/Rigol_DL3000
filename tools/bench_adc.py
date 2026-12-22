@@ -97,7 +97,37 @@ class Meter:
             raise ValueError(f'{stage}: incomplete reply: {raw!r}')
         return raw.decode('ascii').strip()
 
+    def check_meter(self, address):
+        self.write(f'++spoll {address}')
+        try:
+            status = self.line(f'GPIB serial poll {address}')
+            self.log['poll_reply'] = status
+            print('Serial poll reply:', repr(status))
+        except TimeoutError:
+            print('No serial poll reply. Trying ID? separately.')
+        try:
+            identity = self.read('ID?')
+        except TimeoutError:
+            print('Trying CR LF and automatic read')
+            identity = self.auto_read('ID?')
+        print('Meter reply:', repr(identity))
+        if '3457A' not in identity.upper().replace(' ', ''):
+            raise ValueError('Expected HP3457A')
+        self.log['meter_identity'] = identity
+
+    def auto_read(self, command):
+        self.write('++eos 0')
+        self.write('++auto 1')
+        try:
+            self.write(command)
+            return self.line(f'HP3457A auto {command}')
+        finally:
+            self.write('++auto 0')
+            self.write('++eos 2')
+
     def read(self, command):
+        if self.log.get('settings', {}).get('auto_read'):
+            return self.auto_read(command)
         self.write(command)
         self.write('++read 10')
         return self.line(f'HP3457A {command}')
@@ -203,6 +233,8 @@ def main():
     parser.add_argument('--addr', type=int, choices=range(31), default=22)
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--run', action='store_true')
+    parser.add_argument('--auto-read', action='store_true', help='Use CR LF and Prologix automatic reading for HP replies')
+    action.add_argument('--meter-only', action='store_true', help='Poll the selected address and identify the meter without LAN')
     action.add_argument('--adapter-only', action='store_true',
                         help='Check adapter version and address without contacting instruments')
     action.add_argument('--list-ports', action='store_true', help='List serial ports without opening them')
@@ -226,13 +258,16 @@ def main():
                 time.sleep(2)
                 hp = Meter(port, args.addr, log)
                 print(f'Adapter OK on {args.port}, selected address {args.addr}')
-                if not args.adapter_only:
+                if args.meter_only:
+                    hp.check_meter(args.addr)
+                elif not args.adapter_only:
                     with tcp(args.dl, 5555) as dl, supply_link(args) as dp:
                         bench(dp, dl, hp, args, log)
             log['complete'] = True
         except (OSError, ValueError, KeyboardInterrupt) as exc:
             log['error'] = str(exc) or 'Interrupted'
-            raise SystemExit(f"Stopped: {log['error']}. Verify CH1 OFF manually.")
+            warning = ' Verify CH1 OFF manually.' if args.run else ''
+            raise SystemExit(f"Stopped: {log['error']}.{warning}")
         finally:
             json.dump(log, out, indent=2, allow_nan=False)
 

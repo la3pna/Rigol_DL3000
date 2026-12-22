@@ -416,3 +416,7 @@ The timestamped bench JSON contains HP readings, DL readings, bracketing codes, 
 Run `python tools/bench_adc.py --list-ports` to list ports without opening them. Use `python tools/bench_adc.py --adapter-only` to check the controller version and selected address without LAN sessions or instrument queries. This configures the adapter but cannot confirm the meter address. Use --port COMx if needed. The normal no-argument check also tests the meter and both LAN instruments. Keep CH1 and the load off.
 
 The program allows two seconds for startup and retries an empty ++ver once. The serial_reads log records each response and labels adapter identification, controller address, meter identity, error query and single-trigger reads separately. An empty ++ver response occurs before the GPIB address is used. An empty ID? after a successful adapter check warrants checking the meter address, cable and meter power.
+
+### Isolating the meter connection
+
+Run `python tools/bench_adc.py --meter-only` to poll the selected GPIB address and request ID? without opening either LAN connection. The adapter address is a controller setting. It does not identify a connected device. Serial polling reads a status byte and may acknowledge a service request. If explicit reading times out, the test retries ID? using CR LF and automatic read. If only that method works, add --auto-read to the normal connection check and subsequent runs. The fallback is tested with simulated replies only.

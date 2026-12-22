@@ -94,3 +94,13 @@ class SerialTests(unittest.TestCase):
         log = {}
         self.assertRaisesRegex(TimeoutError, 'Prologix', b.Meter, port, 22, log)
         self.assertEqual(len(log['serial_reads']), 2)
+
+    def test_meter_fallback(self):
+        from unittest.mock import Mock
+        port = Mock()
+        port.read_until.side_effect = [b'Prologix 6.95\r\n', b'22\r\n', b'0\r\n', b'', b'HP3457A\r\n']
+        log = {}
+        b.Meter(port, 22, log).check_meter(22)
+        self.assertEqual(log['meter_identity'], 'HP3457A')
+        self.assertEqual(log['poll_reply'], '0')
+        self.assertEqual(port.write.call_args_list[-2].args, (b'++auto 0\r\n',))
