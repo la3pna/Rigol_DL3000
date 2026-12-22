@@ -82,5 +82,9 @@ if __name__ == '__main__':
     parser.add_argument('capture', type=Path)
     parser.add_argument('--reference', type=Path)
     args = parser.parse_args()
-    analyze(json.loads(args.capture.read_text(encoding='utf8')),
-            json.loads(args.reference.read_text(encoding='utf8')) if args.reference else None)
+    data = json.loads(args.capture.read_text(encoding='utf8'))
+    reference = json.loads(args.reference.read_text(encoding='utf8')) if args.reference else None
+    analyze(data, reference)
+    if reference:
+        print('Combined fit including reference samples')
+        analyze(dict(data, samples=reference['samples'] + data['samples']))

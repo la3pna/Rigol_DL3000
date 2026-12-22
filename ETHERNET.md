@@ -361,7 +361,7 @@ Run `python tools/analyze_cv.py capture.json` offline. For a denser experiment d
 
 All 27 original levels and all six descending checks repeated exactly. The instrument returned to CC at 0 A. Each range was fitted independently with the longest feasible prefix method and the appropriate nominal voltage scale. The initial fit predicted 15 of 28 new low-range codes exactly (maximum error two counts) and 13 of 25 new high-range codes (maximum error three counts). The updated fits use five and six independent pieces respectively. Binary32 replay matched all 38 and 42 training levels. These candidate coefficients are not a calibration backup.
 
-Disconnect the source and start at CC 0 A with input and transient OFF. The optional validation profile tests the detailed fit at intermediate levels. The high range uses only midpoints on a 10 mV grid. There are 70 new levels and six endpoint checks. This profile has only been tested in simulation. Verify mode and settings before reconnecting.
+Disconnect the source and start at CC 0 A with input and transient OFF. The optional validation profile tests the detailed fit at intermediate levels. The high range uses only midpoints on a 10 mV grid. There are 70 new levels and six endpoint checks. The validation run completed on a DL3031A. Verify mode and settings before reconnecting.
 
 ```sh
 python tools/sweep_cv.py 192.168.1.50 --validate
@@ -369,3 +369,17 @@ python tools/analyze_cv.py validation.json --reference detailed.json
 ```
 
 Replace the filenames with the actual logs. The reference is fitted separately to score unseen levels. Candidate coefficients printed afterwards use the first file alone. The simulator rounds coefficients, inputs, subtraction, division and range scaling to binary32 before double precision conversion. The results describe cached codes only.
+
+### CV validation results
+
+All 76 samples completed with the input and transient checks at zero. The detailed fit predicted 31/37 unseen low-range levels and 25/33 unseen high-range levels exactly. Every miss was one count. All endpoint checks agreed. The analyzer now also reports a separate combined fit. Each range has 75 distinct levels requiring at least six independent pieces in the exact truncation model. Both combined fits reproduced every training code with simulated binary32 arithmetic. This is distinct from the independent prediction test.
+
+## Read-only ADC baseline
+
+With input OFF and no source connected, run:
+
+```sh
+python tools/read_adc.py 192.168.1.50
+```
+
+The logger runs 30 cycles separated by one second. It checks the input state before and after each cycle and brackets the current and voltage DC fetches with two ADC code queries. Each pair is current first and voltage second. Matching codes do not guarantee synchronization. An open input is not a calibrated zero. The optional --reference-v argument records a separately measured voltage as metadata only. No configuration or calibration commands are sent. A timestamped adc_*.json file retains traffic and completed samples even on interruption. Tested on TCP loopback only.

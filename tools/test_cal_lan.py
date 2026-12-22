@@ -6,6 +6,7 @@ import threading
 import unittest
 from pathlib import Path
 import read_cal_lan as lan
+import read_adc
 
 
 class Handler(socketserver.StreamRequestHandler):
@@ -36,6 +37,8 @@ class Handler(socketserver.StreamRequestHandler):
                 reply = '1234567, 89'
             if line.strip() == b':DEB:DAC:COD? BOTH':
                 reply = '0,65535'
+            if line.strip() == b':SOUR:INP:STAT?':
+                reply = getattr(self.server, 'state', '0')
             self.wfile.write(reply.encode()+b'\n')
 
 
@@ -54,6 +57,21 @@ class Test(unittest.TestCase):
 
     def read(self):
         return lan.capture(*self.s.server_address,2,self.path,True,True)
+
+    def test_adc(self):
+        r = read_adc.capture(*self.s.server_address, 2, 0, self.path, 0.124)
+        self.assertTrue(r['complete'])
+        self.assertEqual(len(r['samples']), 2)
+        self.assertEqual(r['samples'][0]['voltage_V'], 0.125)
+        self.assertEqual(self.s.commands[1:], [b':SOUR:INP:STAT?\r\n',
+            b':DEB:ADC:COD? BOTH\r\n', b':FETC:CURR:DC?\r\n', b':FETC:VOLT:DC?\r\n',
+            b':DEB:ADC:COD? BOTH\r\n', b':SOUR:INP:STAT?\r\n'] * 2)
+
+    def test_adc_on(self):
+        self.s.state = '1'
+        self.assertRaises(ValueError, read_adc.capture, *self.s.server_address, 1, 0, self.path)
+        self.assertFalse(json.loads(self.path.read_text())['complete'])
+        self.assertEqual(len(self.s.commands), 2)
 
     def test_read(self):
         r = self.read()
