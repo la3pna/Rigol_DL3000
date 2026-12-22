@@ -1,5 +1,6 @@
 """Fit the three observed DL3031A regions and classify a separate sweep."""
 import argparse
+import struct
 import json
 from pathlib import Path
 from statistics import mean
@@ -30,6 +31,15 @@ def models(data):
     return result
 
 
+def threshold_bits(lo, hi):
+    """Positive binary32 encodings satisfying x(lo) < threshold <= x(hi)."""
+    if not 0 <= lo < hi:
+        raise ValueError('Expected ordered nonnegative codes')
+    def bits(q):
+        return struct.unpack('<I', struct.pack('<f', q * V0_SCALE))[0]
+    return range(bits(lo) + 1, bits(hi) + 1)
+
+
 def classify(model, data):
     codes = {i: [] for i in range(1, len(model)+1)}
     print('Set V, HP mean V, branch numbers (0 = ambiguous), peak nearest residual uV')
@@ -52,7 +62,11 @@ def classify(model, data):
             lo, hi = max(codes[i]), min(codes[i+1])
             if lo < hi:
                 print(f'Branches {i}/{i+1}: last lower code {lo}, first upper code {hi}')
-                print(f'Possible first upper code: {lo+1} through {hi} ({hi-lo} candidates)')
+                print(f'Possible first upper code: {lo+1} through {hi} (count: {hi-lo})')
+                candidates = threshold_bits(lo, hi)
+                if candidates:
+                    print(f'Conditional V0 float32 thresholds: {len(candidates)} '
+                          f'(0x{candidates[0]:08X} to 0x{candidates[-1]:08X})')
                 mid = (lo+hi)/2
                 a,b = model[i-1]
                 c,d = model[i]

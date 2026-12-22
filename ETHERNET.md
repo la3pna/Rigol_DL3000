@@ -501,4 +501,12 @@ The 1 mV run completed 175 samples with CH1 OFF verified. Of these, 169 had matc
 
 These bounds assume monotonic branch selection with a shared threshold in both directions. The correction changes compare two fitted lines at the same code, not two independent measurements of a terminal voltage step.
 
-With the same input-off bench, tracking disabled and CH1 initially OFF, use `python tools/bench_adc.py --run --max-v 30 --dwell --count 40`. This enables CH1 with a 50 mA limit and visits 19.972, 23.825, 23.826 and 19.972 V. Repeats may capture the missing 1446091 code. The second gap may exceed the natural variation. Verify CH1 OFF manually after faults. The dwell profile is simulation-tested only. Combine evidence with `python tools/fit_voltage_adc.py transition.json millivolt.json dwell.json` using actual filenames.
+With the same input-off bench, tracking disabled and CH1 initially OFF, use `python tools/bench_adc.py --run --max-v 30 --dwell --count 40`. This enables CH1 with a 50 mA limit and visits 19.972, 23.825, 23.826 and 19.972 V. Repeats may capture the missing 1446091 code. The second gap may exceed the natural variation. Verify CH1 OFF manually after faults. The dwell run completed 160 readings and verified CH1 OFF. Combine evidence with `python tools/fit_voltage_adc.py transition.json millivolt.json dwell.json` using actual filenames.
+
+### Fixed-level results and binary32 ambiguity
+
+159 of 160 samples had matching voltage code pairs. During the first 19.972 V visit all 40 were in branch 1. During the second visit 17 were in branch 1 and 23 in branch 2. Code 1446091 yielded 19.969938 V three times and code 1446092 yielded 19.970139 V twice. The observed 201 µV difference includes the ordinary one-code increment and the fitted correction change of about 186.4 µV. It is not a measured step in terminal voltage.
+
+Under deterministic monotonic selection the first branch-2 code is 1446092. Under V0 scaling, eight binary32 threshold encodings (0x41AB9E33 through 0x41AB9E3A inclusive) satisfy x(1446091) < t ≤ x(1446092). All give the same decision for integer codes. More measurements of this quotient alone cannot distinguish them. These are bit patterns, not memory addresses.
+
+Pooling the millivolt and dwell logs leaves 44 candidates for the first branch-3 code, 1705786 through 1705829. The corresponding 342 V0 threshold encodings span 0x41CA700E through 0x41CA7163. The offline classifier now reports both counts.
