@@ -210,7 +210,10 @@ def bench(link, dl, hp, args, log):
         apply(0)
         verify(0)
         dp(':OUTP CH1,ON')
-        for level in POINTS:
+        levels = POINTS
+        if getattr(args, 'transition', False):
+            levels = (0, 5, 10, 12, *(k/2 for k in range(28, 61)), 25, 20, 16, 14)
+        for level in levels:
             if level > args.max_v:
                 break
             guard()
@@ -280,10 +283,13 @@ def main():
     action.add_argument('--adapter-only', action='store_true',
                         help='Check adapter version and address without contacting instruments')
     action.add_argument('--list-ports', action='store_true', help='List serial ports without opening them')
+    parser.add_argument('--transition', action='store_true', help='Dense 14 to 30 V sweep with descending checks, requires --run --max-v 30')
     parser.add_argument('--max-v', type=int, choices=(5, 10, 30), default=10)
     parser.add_argument('--count', type=int, default=5)
     parser.add_argument('--delay', type=float, default=3)
     args = parser.parse_args()
+    if args.transition and (not args.run or args.max_v != 30):
+        parser.error('--transition requires --run --max-v 30')
     if args.list_ports:
         from serial.tools import list_ports
         for item in list_ports.comports():

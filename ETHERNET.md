@@ -436,3 +436,11 @@ With q the cached voltage quotient, equal-weight regression on level means gave:
 - DL minus HP ≈ −216.33 µV − 260.76 ppm × HP voltage. At the 10 V setting the measured difference was −2.8126 mV.
 
 At the 0 V setting the HP reported 6.728 mV and the DL reported 6.528 mV. This was not a physical zero. The HP fit extrapolates to within 0.35 count of the earlier open-input mean. Neither that agreement nor the fit residual establishes absolute accuracy. The HP calibration status is unknown. Restrict this model to the observed region and inspect residuals for range changes before extrapolating.
+
+### Extended voltage ADC run and transition search
+
+All 80 samples completed and CH1 OFF was verified. A single line fitted to the 16 level means predicts HP voltage from the cached quotient with a peak residual of 38.1 µV and a leave-one-level-out peak of 43.3 µV. Its slope is 14.83278748 µV/count. The quotient shows no large gain step near 15 V.
+
+Run `python tools/analyze_bench.py extended.json --baseline initial.json` with the new and original 0–10 V files. The comparison uses the baseline DL voltage versus code fit and excludes changing voltage pairs. Mean DL minus baseline predictions at 14, 15, 16, 20, 25 and 30 V were −0.740, −0.500, +0.189, +182.917, −471.150 and −664.874 µV respectively. Four pairs qualified at 30 V and five at each other level. This suggests a change in the digital correction above 16 V. The measurements cannot establish the exact transition or recover the hidden range bit.
+
+With the same voltage bench wiring, load OFF, tracking disabled and CH1 initially OFF, run `python tools/bench_adc.py --run --max-v 30 --transition`. This energizes CH1 with the existing 50 mA limit. It steps through 0, 5, 10 and 12 V, then 14–30 V at 0.5 V intervals and returns through 25, 20, 16 and 14 V. The comparison output keeps these visits separate. Check CH1 OFF after faults. This profile has been simulated only.

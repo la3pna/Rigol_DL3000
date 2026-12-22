@@ -52,6 +52,16 @@ class Bench(unittest.TestCase):
         self.assertTrue(self.log['off_verified'])
         self.assertEqual(self.state[b.V+'?'], '0')
 
+    def test_transition(self):
+        self.args.transition = True
+        self.args.max_v = 30
+        self.execute()
+        levels = [r['set_point'] for r in self.log['summary']]
+        self.assertEqual(len(levels), 41)
+        self.assertEqual(levels[-5:], [30, 25, 20, 16, 14])
+        self.assertEqual(max(levels), 30)
+        self.assertTrue(self.log['off_verified'])
+
     def test_off_check(self):
         self.args.check_ch1 = True
         self.args.run = False

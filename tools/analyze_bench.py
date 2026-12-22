@@ -15,6 +15,21 @@ def fit(x, y):
     return a, b, max(abs(a*u+b-v) for u,v in zip(x,y))
 
 
+def compare(data, baseline):
+    if not baseline.get('complete') or baseline.get('identity') != data.get('identity'):
+        raise ValueError('Expected a completed baseline from the same instruments')
+    rows = [r for r in baseline['samples'] if r['same_V']]
+    a, b, _ = fit([r['before_CV'][1] for r in rows], [r['voltage_V'] for r in rows])
+    print('Set V   DL minus baseline code model (uV)   matching pairs')
+    from itertools import groupby
+    for level, group in groupby(data['samples'], key=lambda r: r['set_point']):
+        errors = [(r['voltage_V'] - (a*r['before_CV'][1]+b))*1e6 for r in group if r['same_V']]
+        if errors:
+            print(f'{level:5g}  {mean(errors):+12.3f}  {len(errors)}')
+        else:
+            print(f'{level:5g}  no matching pairs')
+
+
 def analyze(data):
     if not data.get('complete') or not data.get('off_verified'):
         raise ValueError('Expected a completed run with CH1 verified OFF')
@@ -50,4 +65,9 @@ def analyze(data):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('log', type=Path)
-    analyze(json.loads(parser.parse_args().log.read_text(encoding='utf8')))
+    parser.add_argument('--baseline', type=Path)
+    args = parser.parse_args()
+    data = json.loads(args.log.read_text(encoding='utf8'))
+    analyze(data)
+    if args.baseline:
+        compare(data, json.loads(args.baseline.read_text(encoding='utf8')))
