@@ -510,3 +510,19 @@ With the same input-off bench, tracking disabled and CH1 initially OFF, use `pyt
 Under deterministic monotonic selection the first branch-2 code is 1446092. Under V0 scaling, eight binary32 threshold encodings (0x41AB9E33 through 0x41AB9E3A inclusive) satisfy x(1446091) < t ≤ x(1446092). All give the same decision for integer codes. More measurements of this quotient alone cannot distinguish them. These are bit patterns, not memory addresses.
 
 Pooling the millivolt and dwell logs leaves 44 candidates for the first branch-3 code, 1705786 through 1705829. The corresponding 342 V0 threshold encodings span 0x41CA700E through 0x41CA7163. The offline classifier now reports both counts.
+
+## Series current bench (DL3031A, DP832A and HP3457A)
+
+Turn CH1 and load OFF before rewiring. Remove the parallel voltmeter connection. Use the fused HP3457A current input and LO with the matching terminal selection. Wire CH1 positive to meter I, meter LO to load positive, and load negative to CH1 negative. No other supply or parallel connection. Never connect the current input across a voltage source. Do not run the voltage bench script with this wiring.
+
+Start in ordinary CC at 0 A, load OFF, short and transient OFF, CH1 OFF with tracking and output programs disabled. Use the same pyserial installation and bench addresses as the voltage experiment.
+
+```sh
+python tools/bench_current.py
+python tools/bench_current.py --run --max-ma 10
+python tools/bench_current.py --run
+```
+
+The first command configures the meter for DCI 0.3 and 10 PLC, checks the three identities and reads the initial current. It cannot verify wiring or fuse continuity. Inspect wiring before the second command. Both --run commands energize CH1 at 5 V with a 150 mA limit and enable the load after checking its terminal voltage and idle current. The 10 mA option limits the requested load current only. Review the short run before proceeding to 100 mA.
+
+The full run uses 14 levels from 0 to 100 mA and five readings each. The timestamped current JSON records the external series current, load current, terminal voltage, ADC brackets, DAC codes and traffic. Current values are in amperes. The reference includes any input leakage. The script attempts to turn both devices off independently and clear both setpoints, leaving the 6 A range selected. Verify both OFF manually after any fault. The instrument sequence has only been simulated.
