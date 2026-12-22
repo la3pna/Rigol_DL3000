@@ -30,3 +30,26 @@ The open wrapper uses the /user/ prefix at 0x40793934, appends the supplied name
 These are aligned ARM PC-relative loads of the exact filename literals. The comparison sites also test other system names such as MODEL.CONF. They do not themselves transmit file contents. Indirect references, computed paths and Thumb code remain outside this check.
 
 No full record export was identified in the reconstructed 351-command SCPI tree or the static web resource index. This finding is limited to those sources. The optional [range queries](ETHERNET.md) and two offset words expose six bytes of the active 3332-byte record when all four fields decode. They cannot establish persistent contents or reconstruct the calibration tables.
+
+## Preserving calibration for recovery
+
+At 0x40572B18–0x40572B2C the firmware loads the same RAM base twice and calls the save routine for each filename. There is no test of the first return value before the second call. A save can replace both copies. Do not rely on CalDataBack.txt as an independent historical backup. At 0x405597E0 and 0x405597F4, matching calibration names branch to 0x40559808 and skip the call at 0x40559820. At 0x40599318 and 0x40599330 matching names clear a flag at 0x40A39A28 + 0x2EE. These paths treat calibration files specially. They do not establish an export or restore procedure.
+
+The offline tool requires original files or an existing logical image. No verified device-side upload or download command is available. Use the instrument serial as an operator-supplied label. The file format does not independently verify the serial. Keep originals private.
+
+```sh
+python tools/cal_backup.py backup unit.zip originals --serial SERIAL
+python tools/cal_backup.py verify unit.zip --serial SERIAL
+python tools/cal_backup.py stage unit.zip recovered --serial SERIAL
+python tools/dl3000_read.py cal recovered/CalData.txt
+```
+
+The originals directory can contain either or both named files. The archive stores original bytes even if invalid. Inspect missing, identical and per-file valid fields. Verification checks the manifest and recomputed hashes. Staging refuses invalid records and existing destination directories. It only creates local files and does not restore an instrument. The manifest does not authenticate provenance.
+
+For an existing logical image, substitute the two known decimal words from the same unit:
+
+```sh
+python tools/cal_backup.py find image.bin candidates --offsets WORD1 WORD2
+```
+
+The search finds contiguous records matching the two words at +0xCFE and +0xD00 with valid CRC and finite coefficient arrays. It cannot reconstruct fragmented UFFS files or strip NAND spare bytes. A match may be stale or an in-memory copy. An empty result does not rule out calibration data. Preserve independent copies before considering any writes. Tests use synthetic records.
