@@ -46,9 +46,21 @@ def binary32(value):
     return struct.unpack('<f', struct.pack('<f', float(value)))[0]
 
 
+def sensitivity(points, margin):
+    """Minimum pieces if code y permits [y-margin, y+1+margin)."""
+    if margin < 0:
+        raise ValueError('Expected a nonnegative margin')
+    width = 1 + 2 * F(margin)
+    # Normalize to unit-width bins. The intercept absorbs the common shift.
+    normalized = [(x, (y - F(margin)) / width) for x, y in points]
+    return sum(1 for _ in segments(normalized))
+
+
 def diagnostics(model, levels):
     """Test arithmetic sensitivity and identify levels supporting the piece count."""
     points = sorted(levels.items())
+    print('Minimum pieces by hypothetical margin (counts per side):',
+          {e: sensitivity(points, F(e)) for e in ('0', '0.0001', '0.01', '0.05', '0.1')})
     pivotal = [float(x) for x in pivotal_levels(points, len(model))]
     print('Levels reducing minimum piece count when omitted (A):', pivotal)
     errors = []

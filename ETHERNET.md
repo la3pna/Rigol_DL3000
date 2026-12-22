@@ -317,3 +317,11 @@ All 35 points completed with input and transient checks at zero. The earlier can
 These intervals exhaust the 1 mA sampling grid locally. A two-count step can also result from quantization. The split locations depend on restricting the model to nine independent affine pieces. They do not identify physical gain changes or exact stored thresholds.
 
 A targeted scan of the decompressed v1.05 image found no literal 0.06 in little-endian binary32 or binary64 and no 0.001 followed by 0.003 within 128 bytes in either format. Nearby uint16 values 60 and 180 did not form an ascending 25-entry table starting at 60. Other encodings and externally supplied calibration points remain possible. The [calibration path](CALIBRATION.md) initializes thresholds to zero and the direct store path writes Y as a threshold. A fixed 0.1% and 0.3% full-scale table remains unsubstantiated.
+
+### Seventh refinement and sensitivity to rounding
+
+The 35-point run added 32 new levels on the 60 A range. All input and transient checks returned zero. Endpoint codes were 1, 62141 and 1. The previous fit matched 21 of 32 unseen levels. Each of the 11 misses was one count low, including six consecutive new levels from 14.843 to 16.718 A.
+
+The new fit replayed all 257 levels including binary32 checks. The exact truncation model required 11 pieces with 401667840 minimum partitions. All retained the 57–58 and 177–178 mA gaps from the prior data. This batch added no new nonzero points below 12 A.
+
+The offline fit tool now widens each allowed code interval to [y−e, y+1+e) for a sensitivity check. With e = 0.0001, 0.01 or 0.05 counts, ten pieces suffice. At 0.1 counts eight suffice. These are hypothetical margins. The count of 11 is sensitive to the arithmetic model and cannot establish how many calibration entries the instrument uses. Binary32 replay checks a specific fitted candidate and does not test every lower-piece model.
