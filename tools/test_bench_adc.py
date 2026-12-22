@@ -1,0 +1,75 @@
+import unittest
+from types import SimpleNamespace
+import bench_adc as b
+
+
+class Bench(unittest.TestCase):
+    def setUp(self):
+        self.args = SimpleNamespace(run=True, count=2, delay=0, max_v=10)
+        self.log = {'samples': []}
+        self.state = {'*IDN?': 'RIGOL,DP832A,TEST,1', b.OUT: 'OFF',
+                      ':OUTP:TRAC? CH1': 'OFF', ':OUTP:TRAC? CH2': 'OFF'}
+        self.commands = []
+        self.input = '0'
+        self.identity = 'HP3457A'
+
+    def dp(self, cmd):
+        self.commands.append(cmd)
+        if '?' in cmd:
+            return self.state[cmd]
+        if cmd.startswith(':OUTP '):
+            self.state[b.OUT] = cmd.split(',')[1]
+        else:
+            key, value = cmd.split()
+            self.state[key+'?'] = value
+
+    def dl(self, cmd):
+        return {'*IDN?': 'RIGOL,DL3031A,T,1', b.STATE: self.input, b.CURRENT: '0',
+                b.VOLTAGE: self.state.get(b.V+'?', '0'), b.lan.CODES[0]: '130000,99000'}[cmd]
+
+    def write(self, cmd):
+        pass
+
+    def read(self, cmd):
+        if cmd == 'ID?':
+            return self.identity
+        if cmd == 'ERR?':
+            return '0'
+        return self.state.get(b.V+'?', '0')
+
+    def execute(self):
+        b.bench(self.dp, self.dl, self, self.args, self.log)
+
+    def test_sweep(self):
+        self.execute()
+        self.assertEqual(len(self.log['samples']), 18)
+        self.assertEqual(self.log['samples'][-1]['set_point'], 10)
+        self.assertTrue(self.log['off_verified'])
+        self.assertEqual(self.state[b.V+'?'], '0')
+
+    def test_check(self):
+        self.args.run = False
+        self.execute()
+        self.assertTrue(all('?' in c for c in self.commands))
+
+    def test_block(self):
+        self.input = '1'
+        self.assertRaises(ValueError, self.execute)
+        self.input = '0'
+        self.identity = 'other'
+        self.assertRaises(ValueError, self.execute)
+        self.assertTrue(all('?' in c for c in self.commands))
+
+    def test_interrupt(self):
+        def interrupt(cmd):
+            if self.state[b.OUT] == 'ON':
+                raise KeyboardInterrupt
+            return Bench.read(self, cmd)
+        self.read = interrupt
+        self.assertRaises(KeyboardInterrupt, self.execute)
+        self.assertTrue(self.log['off_verified'])
+
+    def test_wrong_voltage(self):
+        self.read = lambda cmd: self.identity if cmd == 'ID?' else '0'
+        self.assertRaises(ValueError, self.execute)
+        self.assertEqual(self.state[b.OUT], 'OFF')

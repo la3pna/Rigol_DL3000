@@ -394,3 +394,19 @@ Run `python tools/analyze_adc.py baseline.json` with one or more actual log path
 | Voltage | 99387–99390 | 99388.333 | 0.758 | 3/30 |
 
 Both DC fetches returned 0.000000 throughout. The post-calibration voltage comparison at 0x405CA860 and current comparisons at 0x405CA8F4 and 0x405CA984 clamp negative results to zero. This could explain zero readings despite changing codes. The log does not establish which branches ran. The codes are pre-scaling integer quotients. Neither volts per count nor the ADC update rate can be determined from this capture. The next useful observation is a stable nonzero voltage with an independent terminal voltage measurement recorded via --reference-v. Keep the load OFF.
+
+## Automated input-off voltage comparison
+
+Use DP832A CH1 only, wired directly to the DL3031A input. Connect HP3457A voltage HI and LO directly across the load terminals with correct polarity. Select the matching meter terminals. Start with CH1 OFF, tracking and automatic output programs disabled, local sensing, and load OFF. Disconnect unrelated equipment. Do not operate other controllers during the run.
+
+```sh
+python -m pip install pyserial
+python tools/bench_adc.py
+python tools/bench_adc.py --run
+```
+
+The first invocation configures the Prologix and meter and checks identities, output status and initial voltage. It does not enable CH1. Defaults are COM3, GPIB 22, DP832A 192.168.1.46 and DL3031A 192.168.1.186. Override with --port, --addr, --dp and --dl. Both LAN sessions default to raw TCP port 5555. For a VXI-11 supply use python -m pip install python-vxi11 and add --vxi11 to each command.
+
+Only --run enables CH1. The default sequence is 0, 0.05, 0.1, 0.2, 0.5, 1, 2, 5 and 10 V. Use --max-v 5 for a shorter run or --max-v 30 to extend through 12, 14, 15, 16, 20, 25 and 30 V. The current limit is 50 mA. Defaults are --delay 3 seconds and --count 5 readings per point. The meter is configured for DCV 30 and 10 PLC with single triggers. The script leaves the meter in hold and the adapter in manual read mode. Check the meter terminal selection and start with a zero reading.
+
+The timestamped bench JSON contains HP readings, DL readings, bracketing codes, differences and per-level statistics. Measurements are sequential. The sign is DL minus HP. The load receives queries only. On exit from an active run the script requests CH1 OFF, verifies it and writes 0 V. A network or power failure can prevent cleanup. Verify CH1 OFF manually after any fault. Simulated tests only.

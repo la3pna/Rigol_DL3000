@@ -1,0 +1,214 @@
+"""DL3031A input-off voltage comparison. Only --run energizes DP832A CH1."""
+import argparse
+from contextlib import contextmanager
+from datetime import datetime, timezone
+import json
+import math
+from pathlib import Path
+from statistics import mean, pstdev
+import socket
+import time
+
+import read_cal_lan as lan
+from read_adc import STATE, VOLTAGE, CURRENT
+
+OUT = ':OUTP? CH1'
+V = ':SOUR1:VOLT'
+I = ':SOUR1:CURR'
+POINTS = (0, .05, .1, .2, .5, 1, 2, 5, 10, 12, 14, 15, 16, 20, 25, 30)
+
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def number(reply):
+    value = float(reply)
+    if not math.isfinite(value) or abs(value) > 1000:
+        raise ValueError(f'Invalid reading {reply!r}')
+    return value
+
+
+@contextmanager
+def tcp(host, port):
+    with socket.create_connection((host, port), 5) as sock, sock.makefile('rb') as stream:
+        def send(cmd):
+            sock.sendall((cmd+'\r\n').encode('ascii'))
+            if '?' in cmd:
+                raw = stream.readline(4097)
+                if len(raw) > 4096 or not raw.endswith(b'\n'):
+                    raise ValueError(f'Incomplete reply to {cmd}')
+                return raw.decode('ascii').strip()
+        yield send
+
+
+@contextmanager
+def supply_link(args):
+    if not args.vxi11:
+        with tcp(args.dp, 5555) as send:
+            yield send
+        return
+    import vxi11
+    device = vxi11.Instrument(args.dp)
+    device.timeout = 5
+    try:
+        yield lambda cmd: device.ask(cmd).strip() if '?' in cmd else device.write(cmd)
+    finally:
+        device.close()
+
+
+class Meter:
+    def __init__(self, port, address):
+        self.port = port
+        port.reset_input_buffer()
+        self.write('++ver')
+        version = self.line()
+        if 'PROLOGIX' not in version.upper():
+            raise ValueError(f'Expected Prologix, got {version!r}')
+        print(version)
+        for cmd in ('++mode 1', '++auto 0', '++eoi 1', '++eos 2',
+                    '++eot_enable 0', '++read_tmo_ms 3000', f'++addr {address}'):
+            self.write(cmd)
+        self.write('++addr')
+        if self.line().split()[0:1] != [str(address)]:
+            raise ValueError('GPIB address mismatch')
+
+    def write(self, command):
+        self.port.write((command+'\r\n').encode('ascii'))
+
+    def line(self):
+        raw = self.port.read_until(b'\n', 512)
+        if not raw.endswith(b'\n'):
+            raise ValueError(f'Prologix timeout or incomplete reply: {raw!r}')
+        return raw.decode('ascii').strip()
+
+    def read(self, command):
+        self.write(command)
+        self.write('++read 10')
+        return self.line()
+
+
+def require_off(value):
+    if value.upper() not in ('OFF', '0'):
+        raise ValueError(f'Expected OFF, got {value!r}')
+
+
+def bench(dp, dl, hp, args, log):
+    def guard():
+        require_off(dl(STATE))
+
+    def verify(level):
+        guard()
+        if abs(number(dp(V+'?'))-level) > .0005 or abs(number(dp(I+'?'))-.05) > .0005:
+            raise ValueError('CH1 voltage or current limit readback mismatch')
+
+    supply = dp('*IDN?')
+    if len(supply.split(',')) < 2 or supply.split(',')[1].strip().upper() != 'DP832A':
+        raise ValueError(f'Unexpected supply: {supply}')
+    load = lan.parse(lan.ID, dl(lan.ID))
+    if load.split(',')[1].strip().upper() != 'DL3031A':
+        raise ValueError(f'Unexpected load: {load}')
+    guard()
+    require_off(dp(OUT))
+    for ch in (1, 2):
+        require_off(dp(f':OUTP:TRAC? CH{ch}'))
+    meter = hp.read('ID?')
+    if '3457A' not in meter.upper().replace(' ', ''):
+        raise ValueError(f'Unexpected meter: {meter!r}')
+    log['identity'] = [supply, load, meter]
+    print(*log['identity'], sep='\n')
+    for cmd in ('TRIG HOLD', 'DCV 30', 'NPLC 10', 'TRIG HOLD'):
+        hp.write(cmd)
+    if number(hp.read('ERR?')) != 0:
+        raise ValueError('HP3457A error during setup')
+    initial = number(hp.read('TRIG SGL'))
+    print('Initial HP reading:', initial, 'V')
+    log['initial_V'] = initial
+    if abs(initial) > .1:
+        raise ValueError('Unexpected voltage with CH1 off')
+    if not args.run:
+        print('Connection check passed. CH1 remains OFF.')
+        return
+    require_off(dp(OUT))
+    try:
+        dp(V+' 0')
+        dp(I+' 0.05')
+        verify(0)
+        dp(':OUTP CH1,ON')
+        for level in POINTS:
+            if level > args.max_v:
+                break
+            guard()
+            dp(f'{V} {level}')
+            time.sleep(args.delay)
+            verify(level)
+            if dp(OUT).upper() not in ('1', 'ON'):
+                raise ValueError('CH1 is not enabled')
+            rows = []
+            for _ in range(args.count):
+                guard()
+                ref = number(hp.read('TRIG SGL'))
+                if abs(ref-level) > .1 + .01*level:
+                    raise ValueError(f'HP measured {ref} V at {level} V setpoint. Check wiring.')
+                before = lan.parse(lan.CODES[0], dl(lan.CODES[0]))
+                volts = number(dl(VOLTAGE))
+                amps = number(dl(CURRENT))
+                after = lan.parse(lan.CODES[0], dl(lan.CODES[0]))
+                guard()
+                row = dict(utc=utc(), set_point=level, reference_V=ref, voltage_V=volts,
+                           current_A=amps, before_CV=before, after_CV=after,
+                           delta_V=volts-ref, same_V=before[1] == after[1])
+                log['samples'].append(row)
+                rows.append(row)
+                print(f'{level:g} V  HP {ref:.7f}  DL {volts:.6f}  ADC {before[1]} -> {after[1]}', flush=True)
+                if abs(volts-ref) > .2 + .02*level:
+                    raise ValueError('Unexpected DL voltage. Check wiring.')
+            stats = dict(set_point=level, mean_reference_V=mean(r['reference_V'] for r in rows),
+                         mean_delta_V=mean(r['delta_V'] for r in rows),
+                         adc_mean=mean(r['before_CV'][1] for r in rows),
+                         adc_sd=pstdev(r['before_CV'][1] for r in rows),
+                         changed_pairs=sum(not r['same_V'] for r in rows))
+            log.setdefault('summary', []).append(stats)
+            print(f"Mean DL minus HP: {1000*stats['mean_delta_V']:+.3f} mV")
+    finally:
+        print('Switching CH1 off', flush=True)
+        dp(':OUTP CH1,OFF')
+        require_off(dp(OUT))
+        log['off_verified'] = True
+        dp(V+' 0')
+
+
+def main():
+    import serial
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--vxi11', action='store_true', help='Use python-vxi11 for DP832A')
+    parser.add_argument('--dp', default='192.168.1.46')
+    parser.add_argument('--dl', default='192.168.1.186')
+    parser.add_argument('--port', default='COM3')
+    parser.add_argument('--addr', type=int, choices=range(31), default=22)
+    parser.add_argument('--run', action='store_true')
+    parser.add_argument('--max-v', type=int, choices=(5, 10, 30), default=10)
+    parser.add_argument('--count', type=int, default=5)
+    parser.add_argument('--delay', type=float, default=3)
+    args = parser.parse_args()
+    if not 1 <= args.count <= 100 or not 1 <= args.delay <= 60:
+        parser.error('Use 1..100 readings and 1..60 seconds')
+    path = Path(datetime.now(timezone.utc).strftime('bench_%Y%m%dT%H%M%S%fZ.json'))
+    log = dict(complete=False, settings=vars(args), samples=[])
+    print('Log:', path)
+    with path.open('x', encoding='utf8') as out:
+        try:
+            with tcp(args.dl, 5555) as dl, supply_link(args) as dp, serial.Serial(
+                    args.port, 115200, timeout=5, write_timeout=3) as port:
+                time.sleep(.5)
+                bench(dp, dl, Meter(port, args.addr), args, log)
+            log['complete'] = True
+        except (OSError, ValueError, KeyboardInterrupt) as exc:
+            log['error'] = str(exc) or 'Interrupted'
+            raise SystemExit(f"Stopped: {log['error']}. Verify CH1 OFF manually.")
+        finally:
+            json.dump(log, out, indent=2, allow_nan=False)
+
+
+if __name__ == '__main__':
+    main()
