@@ -82,8 +82,8 @@ class SerialTests(unittest.TestCase):
         port.read_until.side_effect = [b'', b'Prologix GPIB-USB 6.0\r\n', b'22\r\n', b'']
         log = {}
         meter = b.Meter(port, 22, log)
-        self.assertRaisesRegex(TimeoutError, 'HP3457A ID', meter.read, 'ID?')
-        self.assertEqual(log['serial_reads'][-1]['stage'], 'HP3457A ID?')
+        self.assertRaisesRegex(TimeoutError, 'HP3457A auto ID', meter.read, 'ID?')
+        self.assertEqual(log['serial_reads'][-1]['stage'], 'HP3457A auto ID?')
         self.assertEqual(port.write.call_args_list[0].args, (b'++ver\r\n',))
         self.assertEqual(port.write.call_args_list[1].args, (b'++ver\r\n',))
 
@@ -99,8 +99,23 @@ class SerialTests(unittest.TestCase):
         from unittest.mock import Mock
         port = Mock()
         port.read_until.side_effect = [b'Prologix 6.95\r\n', b'22\r\n', b'0\r\n', b'', b'HP3457A\r\n']
-        log = {}
+        log = {'settings': {'auto_read': False}}
         b.Meter(port, 22, log).check_meter(22)
         self.assertEqual(log['meter_identity'], 'HP3457A')
         self.assertEqual(log['poll_reply'], '0')
         self.assertEqual(port.write.call_args_list[-2].args, (b'++auto 0\r\n',))
+
+    def test_auto_default(self):
+        from unittest.mock import Mock
+        port = Mock()
+        port.read_until.side_effect = [b'Prologix 6.95\r\n', b'22\r\n', b'HP3457A\r\n', b'0\r\n', b'1.000000E+00\r\n']
+        meter = b.Meter(port, 22, {})
+        self.assertEqual(meter.read('ID?'), 'HP3457A')
+        meter.write('TRIG HOLD')
+        self.assertEqual(meter.read('ERR?'), '0')
+        self.assertEqual(float(meter.read('TRIG SGL')), 1)
+        writes = [c.args[0].decode().strip() for c in port.write.call_args_list]
+        self.assertNotIn('++read 10', writes)
+        self.assertNotIn('++eos 2', writes)
+        self.assertEqual(writes.count('++auto 1'), 3)
+        self.assertEqual(writes[-1], '++auto 0')
