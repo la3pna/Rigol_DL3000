@@ -52,6 +52,17 @@ class Bench(unittest.TestCase):
         self.assertTrue(self.log['off_verified'])
         self.assertEqual(self.state[b.V+'?'], '0')
 
+    def test_fine(self):
+        self.args.fine = True
+        self.args.max_v = 30
+        self.execute()
+        v = [r['set_point'] for r in self.log['summary']]
+        self.assertEqual(len(v), 47)
+        self.assertEqual(v[2:24], v[25:][::-1])
+        self.assertEqual(v[2:5], [19.95, 19.955, 19.96])
+        self.assertEqual(v[21:25], [23.84, 23.845, 23.85, 23.9])
+        self.assertTrue(self.log['off_verified'])
+
     def test_boundaries(self):
         self.args.boundaries = True
         self.args.max_v = 30

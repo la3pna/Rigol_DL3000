@@ -463,3 +463,16 @@ python tools/fit_voltage_adc.py transition.json boundaries.json
 ```
 
 Use the 0.5 V sweep as the first file and the new log as the second. The simulated profile samples 19.5–20 and 23.5–24 V every 50 mV in both directions. The classifier accepts a branch only when exactly one prediction agrees within 5 µV. Zero means no unique match. This heuristic is based on observed replay residuals. Use HP voltage and code to locate changes, since the programmed value differs from terminal voltage.
+
+### Bidirectional 50 mV results
+
+CH1 shutdown was verified after 235 samples. The 234 unchanged voltage code pairs each matched exactly one of the three earlier lines within 5 µV. Peak nearest-line residual was 2.124 µV. One rising sample at 19.9 V changed code during the fetches and was excluded.
+
+| Branches | Programmed interval, both directions | Last lower code | First upper code |
+|---|---|---:|---:|
+| 1/2 | 19.95–20.00 V | 1444635 | 1447960 |
+| 2/3 | 23.80–23.85 V | 1704115 | 1707486 |
+
+The code bounds pool both directions under a common-threshold hypothesis. Smaller hysteresis remains possible. The observed slopes near 14.83 µV/count agree with nominal V0 (14.83464) much more closely than V1 (1.34861). This suggests correction segments on a single scale. The debug quotient does not expose bit 31.
+
+With the same bench setup, tracking disabled, CH1 and load initially OFF, run `python tools/bench_adc.py --run --max-v 30 --fine`. This enables CH1 at a 50 mA limit and uses 5 mV steps in both windows, turning around at 23.9 V. Keep the source disconnected from unrelated equipment and check CH1 OFF manually after faults. The fine profile is simulation-tested only. Use the original 0.5 V transition capture as the first argument to fit_voltage_adc.py and the fine run as the second.

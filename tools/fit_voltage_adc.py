@@ -27,6 +27,7 @@ def models(data):
 
 
 def classify(model, data):
+    codes = {i: [] for i in range(1, len(model)+1)}
     print('Set V, HP mean V, branch numbers (0 = ambiguous), peak nearest residual uV')
     for level, group in groupby(stable(data), key=lambda r: r['set_point']):
         rows = list(group)
@@ -36,8 +37,19 @@ def classify(model, data):
             distances = [abs(row['voltage_V']-(a*q+b))*1e6 for a,b in model]
             matches = [i+1 for i,d in enumerate(distances) if d <= 5]
             labels.append(matches[0] if len(matches) == 1 else 0)
+            if labels[-1]:
+                codes[labels[-1]].append(q)
             errors.append(min(distances))
         print(level, round(mean(r['reference_V'] for r in rows), 7), labels, round(max(errors), 3))
+
+
+    for i in range(1, len(model)):
+        if codes[i] and codes[i+1]:
+            lo, hi = max(codes[i]), min(codes[i+1])
+            if lo < hi:
+                print(f'Branches {i}/{i+1}: last lower code {lo}, first upper code {hi}')
+            else:
+                print(f'Branches {i}/{i+1}: overlapping codes, no single threshold inferred')
 
 
 if __name__ == '__main__':

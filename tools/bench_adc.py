@@ -216,6 +216,9 @@ def bench(link, dl, hp, args, log):
         if getattr(args, 'boundaries', False):
             up = [k/20 for start in (390, 470) for k in range(start, start+11)]
             levels = [0, 10, *up, 24.1, *reversed(up)]
+        if getattr(args, 'fine', False):
+            up = [mv/1000 for start in (19950, 23800) for mv in range(start, start+51, 5)]
+            levels = [0, 10, *up, 23.9, *reversed(up)]
         for level in levels:
             if level > args.max_v:
                 break
@@ -287,13 +290,14 @@ def main():
                         help='Check adapter version and address without contacting instruments')
     action.add_argument('--list-ports', action='store_true', help='List serial ports without opening them')
     profile = parser.add_mutually_exclusive_group()
+    profile.add_argument('--fine', action='store_true', help='Probe both transitions at 5 mV intervals, peak 23.9 V')
     profile.add_argument('--boundaries', action='store_true', help='Probe 19.5–20 and 23.5–24 V in both directions, peak 24.1 V')
     profile.add_argument('--transition', action='store_true', help='Dense 14 to 30 V sweep with descending checks, requires --run --max-v 30')
     parser.add_argument('--max-v', type=int, choices=(5, 10, 30), default=10)
     parser.add_argument('--count', type=int, default=5)
     parser.add_argument('--delay', type=float, default=3)
     args = parser.parse_args()
-    if (args.transition or args.boundaries) and (not args.run or args.max_v != 30):
+    if (args.transition or args.boundaries or args.fine) and (not args.run or args.max_v != 30):
         parser.error('Selected profile requires --run --max-v 30')
     if args.list_ports:
         from serial.tools import list_ports
