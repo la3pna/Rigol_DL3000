@@ -410,3 +410,9 @@ The first invocation configures the Prologix and meter and checks identities, ou
 Only --run enables CH1. The default sequence is 0, 0.05, 0.1, 0.2, 0.5, 1, 2, 5 and 10 V. Use --max-v 5 for a shorter run or --max-v 30 to extend through 12, 14, 15, 16, 20, 25 and 30 V. The current limit is 50 mA. Defaults are --delay 3 seconds and --count 5 readings per point. The meter is configured for DCV 30 and 10 PLC with single triggers. The script leaves the meter in hold and the adapter in manual read mode. Check the meter terminal selection and start with a zero reading.
 
 The timestamped bench JSON contains HP readings, DL readings, bracketing codes, differences and per-level statistics. Measurements are sequential. The sign is DL minus HP. The load receives queries only. On exit from an active run the script requests CH1 OFF, verifies it and writes 0 V. A network or power failure can prevent cleanup. Verify CH1 OFF manually after any fault. Simulated tests only.
+
+### Diagnosing an empty serial reply
+
+Run `python tools/bench_adc.py --list-ports` to list ports without opening them. Use `python tools/bench_adc.py --adapter-only` to check the controller version and selected address without LAN sessions or instrument queries. This configures the adapter but cannot confirm the meter address. Use --port COMx if needed. The normal no-argument check also tests the meter and both LAN instruments. Keep CH1 and the load off.
+
+The program allows two seconds for startup and retries an empty ++ver once. The serial_reads log records each response and labels adapter identification, controller address, meter identity, error query and single-trigger reads separately. An empty ++ver response occurs before the GPIB address is used. An empty ID? after a successful adapter check warrants checking the meter address, cable and meter power.

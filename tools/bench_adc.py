@@ -58,11 +58,20 @@ def supply_link(args):
 
 
 class Meter:
-    def __init__(self, port, address):
+    def __init__(self, port, address, log):
         self.port = port
-        port.reset_input_buffer()
-        self.write('++ver')
-        version = self.line()
+        self.log = log
+        for attempt in range(2):
+            port.reset_input_buffer()
+            self.write('++ver')
+            try:
+                version = self.line('Prologix ++ver')
+                break
+            except TimeoutError:
+                if attempt:
+                    raise
+                print('Retrying adapter identification...')
+        log['adapter'] = version
         if 'PROLOGIX' not in version.upper():
             raise ValueError(f'Expected Prologix, got {version!r}')
         print(version)
@@ -70,22 +79,28 @@ class Meter:
                     '++eot_enable 0', '++read_tmo_ms 3000', f'++addr {address}'):
             self.write(cmd)
         self.write('++addr')
-        if self.line().split()[0:1] != [str(address)]:
+        if self.line('Prologix ++addr').split()[0:1] != [str(address)]:
             raise ValueError('GPIB address mismatch')
 
     def write(self, command):
         self.port.write((command+'\r\n').encode('ascii'))
 
-    def line(self):
+    def line(self, stage):
+        print('Reading', stage, flush=True)
+        event = dict(utc=utc(), stage=stage)
+        self.log.setdefault('serial_reads', []).append(event)
         raw = self.port.read_until(b'\n', 512)
+        event['raw'] = repr(raw)
+        if not raw:
+            raise TimeoutError(f'{stage}: no serial data')
         if not raw.endswith(b'\n'):
-            raise ValueError(f'Prologix timeout or incomplete reply: {raw!r}')
+            raise ValueError(f'{stage}: incomplete reply: {raw!r}')
         return raw.decode('ascii').strip()
 
     def read(self, command):
         self.write(command)
         self.write('++read 10')
-        return self.line()
+        return self.line(f'HP3457A {command}')
 
 
 def require_off(value):
@@ -186,11 +201,20 @@ def main():
     parser.add_argument('--dl', default='192.168.1.186')
     parser.add_argument('--port', default='COM3')
     parser.add_argument('--addr', type=int, choices=range(31), default=22)
-    parser.add_argument('--run', action='store_true')
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument('--run', action='store_true')
+    action.add_argument('--adapter-only', action='store_true',
+                        help='Check adapter version and address without contacting instruments')
+    action.add_argument('--list-ports', action='store_true', help='List serial ports without opening them')
     parser.add_argument('--max-v', type=int, choices=(5, 10, 30), default=10)
     parser.add_argument('--count', type=int, default=5)
     parser.add_argument('--delay', type=float, default=3)
     args = parser.parse_args()
+    if args.list_ports:
+        from serial.tools import list_ports
+        for item in list_ports.comports():
+            print(item.device, item.description)
+        return
     if not 1 <= args.count <= 100 or not 1 <= args.delay <= 60:
         parser.error('Use 1..100 readings and 1..60 seconds')
     path = Path(datetime.now(timezone.utc).strftime('bench_%Y%m%dT%H%M%S%fZ.json'))
@@ -198,10 +222,13 @@ def main():
     print('Log:', path)
     with path.open('x', encoding='utf8') as out:
         try:
-            with tcp(args.dl, 5555) as dl, supply_link(args) as dp, serial.Serial(
-                    args.port, 115200, timeout=5, write_timeout=3) as port:
-                time.sleep(.5)
-                bench(dp, dl, Meter(port, args.addr), args, log)
+            with serial.Serial(args.port, 115200, timeout=5, write_timeout=3) as port:
+                time.sleep(2)
+                hp = Meter(port, args.addr, log)
+                print(f'Adapter OK on {args.port}, selected address {args.addr}')
+                if not args.adapter_only:
+                    with tcp(args.dl, 5555) as dl, supply_link(args) as dp:
+                        bench(dp, dl, hp, args, log)
             log['complete'] = True
         except (OSError, ValueError, KeyboardInterrupt) as exc:
             log['error'] = str(exc) or 'Interrupted'

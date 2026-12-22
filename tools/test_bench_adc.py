@@ -73,3 +73,24 @@ class Bench(unittest.TestCase):
         self.read = lambda cmd: self.identity if cmd == 'ID?' else '0'
         self.assertRaises(ValueError, self.execute)
         self.assertEqual(self.state[b.OUT], 'OFF')
+
+
+class SerialTests(unittest.TestCase):
+    def test_startup_retry_and_meter_timeout(self):
+        from unittest.mock import Mock
+        port = Mock()
+        port.read_until.side_effect = [b'', b'Prologix GPIB-USB 6.0\r\n', b'22\r\n', b'']
+        log = {}
+        meter = b.Meter(port, 22, log)
+        self.assertRaisesRegex(TimeoutError, 'HP3457A ID', meter.read, 'ID?')
+        self.assertEqual(log['serial_reads'][-1]['stage'], 'HP3457A ID?')
+        self.assertEqual(port.write.call_args_list[0].args, (b'++ver\r\n',))
+        self.assertEqual(port.write.call_args_list[1].args, (b'++ver\r\n',))
+
+    def test_adapter_timeout(self):
+        from unittest.mock import Mock
+        port = Mock()
+        port.read_until.return_value = b''
+        log = {}
+        self.assertRaisesRegex(TimeoutError, 'Prologix', b.Meter, port, 22, log)
+        self.assertEqual(len(log['serial_reads']), 2)
