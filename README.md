@@ -2,6 +2,15 @@
 
 Independent reverse engineering of the Rigol DL3000 series, firmware **v1.05**, revision 10 (2026-12-21). Focus: construction, internal architecture, measurement, regulation and reproducible analysis. All current reports and navigation are in English.
 
+## Calibration workbench
+
+Open both USB exports, compare calibration tables, plot corrections and create an Excel workbook. See the [desktop guide](WORKBENCH.md) for file validation and candidate generation.
+
+```powershell
+python -m pip install matplotlib openpyxl
+python tools/cal_gui.py
+```
+
 ## Documentation
 
 | Document | Contents |
