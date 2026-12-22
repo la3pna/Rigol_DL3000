@@ -5,6 +5,9 @@ from pathlib import Path
 from statistics import mean
 from itertools import groupby
 from analyze_bench import fit
+from dl3000_read import f32, SCALE
+
+V0_SCALE = SCALE[2] / 16777215
 
 
 def stable(data):
@@ -22,6 +25,7 @@ def models(data):
             raise ValueError('Use the completed --transition run as the first file')
         a, b, peak = fit([r['before_CV'][1] for r in part], [r['voltage_V'] for r in part])
         print(f'{lo}..{hi} V: n={len(part)}, V = {a:.12g} q {b:+.10f}, peak {peak*1e6:.3f} uV')
+        print(f'Conditional V0 coefficients: gain {a/V0_SCALE:.10f}, intercept {b:.10f}')
         result.append((a,b))
     return result
 
@@ -48,6 +52,7 @@ def classify(model, data):
             lo, hi = max(codes[i]), min(codes[i+1])
             if lo < hi:
                 print(f'Branches {i}/{i+1}: last lower code {lo}, first upper code {hi}')
+                print(f'Assuming V0 and one common threshold: {f32(lo*V0_SCALE):.9f} < t <= {f32(hi*V0_SCALE):.9f}')
             else:
                 print(f'Branches {i}/{i+1}: overlapping codes, no single threshold inferred')
 

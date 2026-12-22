@@ -475,4 +475,17 @@ CH1 shutdown was verified after 235 samples. The 234 unchanged voltage code pair
 
 The code bounds pool both directions under a common-threshold hypothesis. Smaller hysteresis remains possible. The observed slopes near 14.83 µV/count agree with nominal V0 (14.83464) much more closely than V1 (1.34861). This suggests correction segments on a single scale. The debug quotient does not expose bit 31.
 
-With the same bench setup, tracking disabled, CH1 and load initially OFF, run `python tools/bench_adc.py --run --max-v 30 --fine`. This enables CH1 at a 50 mA limit and uses 5 mV steps in both windows, turning around at 23.9 V. Keep the source disconnected from unrelated equipment and check CH1 OFF manually after faults. The fine profile is simulation-tested only. Use the original 0.5 V transition capture as the first argument to fit_voltage_adc.py and the fine run as the second.
+With the same bench setup, tracking disabled, CH1 and load initially OFF, run `python tools/bench_adc.py --run --max-v 30 --fine`. This enables CH1 at a 50 mA limit and uses 5 mV steps in both windows, turning around at 23.9 V. Keep the source disconnected from unrelated equipment and check CH1 OFF manually after faults. The fine profile completed on the DL3031A. Use the original 0.5 V transition capture as the first argument to fit_voltage_adc.py and the fine run as the second.
+
+### Fine sweep and conditional V0 thresholds
+
+CH1 OFF was verified after 235 samples. Four changed voltage codes across the fetches. The other 231 matched the three earlier lines within 2.23 µV. Both directions changed branches in the same programmed intervals. Assuming a shared threshold and the V0 scale, x = float32(q × (248.884 / 16777215)). For adjacent pieces the lower region ends before t and the upper begins at t.
+
+| Programmed interval (V) | Rising code bounds | Falling code bounds | Pooled internal threshold interval |
+|---|---|---|---|
+| 19.970–19.975 | 1445958–1446296 | 1445949–1446292 | (21.450271606, 21.455224991] |
+| 23.825–23.830 | 1705780–1706115 | 1705781–1706129 | (25.304653168, 25.309606552] |
+
+Internal values are before the affine correction. They are not terminal voltages. The V0 threshold array starts at CalData +0x964 but the indices and stored values are unknown. The classifier also converts the three slopes into conditional V0 gains. The hidden range flag and possible finer hysteresis remain unresolved.
+
+For the same bench with tracking disabled, CH1 and load OFF, use `python tools/bench_adc.py --run --max-v 30 --millivolt`. This enables CH1 with a 50 mA limit and tests 19.969–19.976 and 23.824–23.831 V in both directions. Peak 23.84 V. The simulated profile relies on 1 mV programming resolution. Check CH1 OFF manually on failure.
