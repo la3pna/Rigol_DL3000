@@ -334,7 +334,7 @@ Disconnect the source from the DL3031A. Start in CC at 0 A with input and transi
 python tools/sweep_cv.py 192.168.1.50
 ```
 
-The script changes operating mode, voltage range and level. It never requests input ON or writes calibration. It waits three seconds after writes by default. It selects CV and checks ten common levels (0, 0.01, 0.1, 0.5, 1, 2, 5, 10, 14 and 15 V) on both ranges, then adds 20, 30, 50, 75, 100, 125 and 150 V on the high range. These are load settings. No external voltage is required. The timestamped cv_*.json records both code pairs and SCPI traffic. On success the script restores the initial CV range, leaves CV at zero and returns to CC at 0 A. On failure it stops sending commands. Verify mode, range, level and input before reconnecting. Tested with simulated replies only.
+The script changes operating mode, voltage range and level. It never requests input ON or writes calibration. It waits three seconds after writes by default. It selects CV and checks ten common levels (0, 0.01, 0.1, 0.5, 1, 2, 5, 10, 14 and 15 V) on both ranges, then adds 20, 30, 50, 75, 100, 125 and 150 V on the high range. These are load settings. No external voltage is required. The timestamped cv_*.json records both code pairs and SCPI traffic. On success the script restores the initial CV range, leaves CV at zero and returns to CC at 0 A. On failure it stops sending commands. Verify mode, range, level and input before reconnecting. The standard 27-point voltage run completed on a DL3031A.
 
 ### Conversion arithmetic in v1.05
 
@@ -343,3 +343,16 @@ The 15 V branch selects V_set_15 at 0x405602A0 and multiplies the resulting valu
 The voltage path clamps negative values to zero before conversion. At 0x4056E4DC the helper converts to double, divides by 155.523397 (literal at 0x4056E800), multiplies by 65535, truncates to integer and keeps the low 16 bits. The store at 0x40560454 updates the voltage code. Nominal slopes before calibration are about 4213.835 and 421.384 counts/V for low and high ranges respectively.
 
 The CC binary32 replay in fit_cc.py now divides the corrected value by 63.37877 in binary64 before multiplying by 65535, matching the order at 0x4056E4AC and 0x4056E4C0. All 257 fitted codes still match. This is a numerical model, not bit-level emulation of the ARM runtime.
+
+### First CV hardware results
+
+The 27-point run returned to CC at 0 A with the input off. Current DAC stayed at 1. Voltage ADC codes spanned 99381–99384. The cached voltage DAC changed with the programmed voltage.
+
+| Range | Zero code | Full-scale code | Endpoint counts/V | Largest signed residual from endpoint line |
+|---|---:|---:|---:|---|
+| 15 V | 122 | 59419 | 3953.1333 | +1.333 counts at 5 V |
+| 150 V | 72 | 60286 | 401.4267 | +3.667 counts at 50 V |
+
+The endpoint slope ratio is 9.84771. Different offsets and slopes are consistent with separate calibration paths. The nominal factor of ten applies inside the converter after correction. These digital residuals cannot establish physical voltage accuracy. Under independent affine segments and exact truncation the sparse observations require at least two and five pieces respectively.
+
+Run `python tools/analyze_cv.py capture.json` offline. For a denser experiment disconnect the source, start at CC 0 A with input and transient OFF, then run `python tools/sweep_cv.py 192.168.1.50 --detailed`. The optional profile includes 31 matched fractions on both ranges, the original levels, additional low voltages and descending repeats at half scale, 1 V and zero. It records 41 and 45 samples respectively. The detailed profile has only been tested in simulation.

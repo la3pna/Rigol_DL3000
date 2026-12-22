@@ -34,6 +34,17 @@ class TestCV(unittest.TestCase):
             self.assertEqual(self.state[':SOUR:FUNC?'], 'CC')
             self.assertEqual(self.state[cv.LEVEL+'?'], '0')
 
+    def test_detailed(self):
+        report = {'samples': []}
+        cv.sweep(self.io, 0, report, detailed=True)
+        for r, levels in cv.detailed_points().items():
+            seen = [s['set_point'] for s in report['samples'] if s['range_V'] == r]
+            self.assertEqual(seen, levels)
+            self.assertTrue(set(cv.POINTS[r]).issubset(seen))
+            self.assertEqual(seen[-3:], [r/2, 1, 0])
+            self.assertEqual(max(seen), r)
+        self.assertTrue(report['complete'])
+
     def test_blocked(self):
         for key in (cv.CURRENT, ':SOUR:INP:STAT?', ':SOUR:TRAN:STAT?'):
             self.state[key] = '1'
