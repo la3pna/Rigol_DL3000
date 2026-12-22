@@ -68,7 +68,7 @@ def diagnostics(model, levels):
         for x, y in points:
             if left <= x <= right:
                 delta = binary32(binary32(x) - binary32(b))
-                code = int(binary32(delta / binary32(a)) * float(SCALE))
+                code = int((binary32(delta / binary32(a)) / 63.37877) * 65535) & 0xffff
                 if code != y:
                     errors.append((float(x), code-y))
     print('Binary32 replay misses (A, predicted minus observed):', errors)

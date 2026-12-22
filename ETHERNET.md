@@ -325,3 +325,21 @@ The 35-point run added 32 new levels on the 60 A range. All input and transient 
 The new fit replayed all 257 levels including binary32 checks. The exact truncation model required 11 pieces with 401667840 minimum partitions. All retained the 57–58 and 177–178 mA gaps from the prior data. This batch added no new nonzero points below 12 A.
 
 The offline fit tool now widens each allowed code interval to [y−e, y+1+e) for a sensitivity check. With e = 0.0001, 0.01 or 0.05 counts, ten pieces suffice. At 0.1 counts eight suffice. These are hypothetical margins. The count of 11 is sensitive to the arithmetic model and cannot establish how many calibration entries the instrument uses. Binary32 replay checks a specific fitted candidate and does not test every lower-piece model.
+
+## Input-off voltage DAC experiment
+
+Disconnect the source from the DL3031A. Start in CC at 0 A with input and transient OFF. Avoid concurrent controllers. Run from the repository root.
+
+```sh
+python tools/sweep_cv.py 192.168.1.50
+```
+
+The script changes operating mode, voltage range and level. It never requests input ON or writes calibration. It waits three seconds after writes by default. It selects CV and checks ten common levels (0, 0.01, 0.1, 0.5, 1, 2, 5, 10, 14 and 15 V) on both ranges, then adds 20, 30, 50, 75, 100, 125 and 150 V on the high range. These are load settings. No external voltage is required. The timestamped cv_*.json records both code pairs and SCPI traffic. On success the script restores the initial CV range, leaves CV at zero and returns to CC at 0 A. On failure it stops sending commands. Verify mode, range, level and input before reconnecting. Tested with simulated replies only.
+
+### Conversion arithmetic in v1.05
+
+The 15 V branch selects V_set_15 at 0x405602A0 and multiplies the resulting value by 10.0f (0x41200000) at 0x40560308. The 150 V branch selects V_set_150 at 0x405603C4 when correction is enabled. Separate coefficient tables mean that the ratio of codes at equal programmed voltages need not be exactly ten.
+
+The voltage path clamps negative values to zero before conversion. At 0x4056E4DC the helper converts to double, divides by 155.523397 (literal at 0x4056E800), multiplies by 65535, truncates to integer and keeps the low 16 bits. The store at 0x40560454 updates the voltage code. Nominal slopes before calibration are about 4213.835 and 421.384 counts/V for low and high ranges respectively.
+
+The CC binary32 replay in fit_cc.py now divides the corrected value by 63.37877 in binary64 before multiplying by 65535, matching the order at 0x4056E4AC and 0x4056E4C0. All 257 fitted codes still match. This is a numerical model, not bit-level emulation of the ARM runtime.
