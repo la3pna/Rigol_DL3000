@@ -382,4 +382,15 @@ With input OFF and no source connected, run:
 python tools/read_adc.py 192.168.1.50
 ```
 
-The logger runs 30 cycles separated by one second. It checks the input state before and after each cycle and brackets the current and voltage DC fetches with two ADC code queries. Each pair is current first and voltage second. Matching codes do not guarantee synchronization. An open input is not a calibrated zero. The optional --reference-v argument records a separately measured voltage as metadata only. No configuration or calibration commands are sent. A timestamped adc_*.json file retains traffic and completed samples even on interruption. Tested on TCP loopback only.
+The logger runs 30 cycles separated by one second. It checks the input state before and after each cycle and brackets the current and voltage DC fetches with two ADC code queries. Each pair is current first and voltage second. Matching codes do not guarantee synchronization. An open input is not a calibrated zero. The optional --reference-v argument records a separately measured voltage as metadata only. No configuration or calibration commands are sent. A timestamped adc_*.json file retains traffic and completed samples even on interruption. The first 30-cycle DL3031A run completed with all 60 input checks reporting OFF.
+
+### ADC baseline results
+
+Run `python tools/analyze_adc.py baseline.json` with one or more actual log paths. The summary uses one initial code per cycle to avoid counting unchanged pairs twice.
+
+| Channel | Initial code range | Mean | Sample SD | Changed across fetches |
+|---|---|---:|---:|---:|
+| Current | 130046–130080 | 130063.867 | 9.424 | 5/30 |
+| Voltage | 99387–99390 | 99388.333 | 0.758 | 3/30 |
+
+Both DC fetches returned 0.000000 throughout. The post-calibration voltage comparison at 0x405CA860 and current comparisons at 0x405CA8F4 and 0x405CA984 clamp negative results to zero. This could explain zero readings despite changing codes. The log does not establish which branches ran. The codes are pre-scaling integer quotients. Neither volts per count nor the ADC update rate can be determined from this capture. The next useful observation is a stable nonzero voltage with an independent terminal voltage measurement recorded via --reference-v. Keep the load OFF.
